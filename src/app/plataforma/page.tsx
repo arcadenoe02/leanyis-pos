@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Encabezado } from "@/components/encabezado";
+import { FormAccion } from "@/components/form-accion";
+import { Lampara } from "@/components/lampara-tema";
+import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
+import { cerrarSesion } from "@/lib/acciones/auth";
+import { ajustarSuscripcion, crearEmpresa, registrarPagoManual } from "@/lib/acciones/plataforma";
+import { ESTADO_TEXTO } from "@/lib/estado";
+import type { EstadoSuscripcion } from "@/lib/permisos";
+import { esPlataformaAdmin } from "@/lib/sesion";
+import { crearClienteServidor } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Plataforma" };
+
+type Fila = {
+  id: string; nombre: string; slug: string;
+  suscripciones: { plan_id: string; pagado_hasta: string; suspendida: boolean; nota_interna: string | null } | null;
+};
+
+const haceDias = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
+
+export default async function Plataforma() {
+  if (!(await esPlataformaAdmin())) redirect("/inicio");
+  const supabase = await crearClienteServidor();
+  const [{ data: empresas }, { data: planes }, { data: pagos }] = await Promise.all([
+    supabase.from("empresas").select("id, nombre, slug, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna)").order("nombre"),
+    supabase.from("planes").select("id, nombre, precio_mensual").order("orden"),
+    supabase.from("pagos_suscripcion").select("monto, created_at").gte("created_at", haceDias(30)),
+  ]);
+  const filas = (empresas ?? []) as unknown as Fila[];
+  const estados = await Promise.all(filas.map((f) => supabase.rpc("estado_de_suscripcion", { p_empresa: f.id })));
+  const precio = (id?: string) => planes?.find((p) => p.id === id)?.precio_mensual ?? 0;
+  const mrr = filas.reduce((a, f) => a + precio(f.suscripciones?.plan_id), 0);
+  const cobrado30 = (pagos ?? []).reduce((a, p) => a + p.monto, 0);
+
+  return (
+    <div className="relative px-4 pb-16 pt-5">
+      <Encabezado
+        titulo="Plataforma"
+        acciones={
+          <>
+            <a href="/inicio" className="flex h-10 items-center rounded-full bg-icon-btn px-4 text-sm text-text no-underline">Ir al POS</a>
+            <Lampara />
+            <form action={cerrarSesion}><button type="submit" className="h-10 rounded-full border-0 bg-icon-btn px-4 text-sm text-text">Salir</button></form>
+          </>
+        }
+      />
+      <main className="vidrio relative z-[2] mx-auto mt-[-44px] flex max-w-[1220px] flex-col gap-5 rounded-[40px] border border-borde bg-panel px-[clamp(16px,2.4vw,28px)] pb-7 pt-[76px] shadow-suave max-md:mt-3.5 max-md:pt-6">
+        <p className="m-0 text-[15px] text-muted">Tu panel como dueño del sistema: clientes, mensualidades y bloqueos.</p>
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+          <section className="inv animate-bi flex flex-col gap-2 rounded-3xl p-5">
+            <span className="text-base font-medium">Ingreso mensual recurrente</span>
+            <span className="text-[34px] font-light">{formatoCOP(mrr)}</span>
+          </section>
+          <Tarjeta delay={0.06}><TituloTarjeta titulo="Cobrado en 30 días" /><span className="text-[34px] font-light">{formatoCOP(cobrado30)}</span></Tarjeta>
+          <Tarjeta delay={0.12}><TituloTarjeta titulo="Clientes" /><span className="text-[34px] font-light">{filas.length}</span></Tarjeta>
+          <Tarjeta delay={0.18}>
+            <TituloTarjeta titulo="Con atraso" />
+            <span className="text-[34px] font-light">{estados.filter((e) => ["gracia", "solo_lectura", "suspendida"].includes(e.data as string)).length}</span>
+          </Tarjeta>
+        </div>
+
+        {filas.map((f, i) => {
+          const est = (estados[i]?.data ?? "solo_lectura") as EstadoSuscripcion;
+          const sus = f.suscripciones;
+          return (
+            <Tarjeta key={f.id} delay={0.2 + i * 0.05}>
+              <TituloTarjeta titulo={f.nombre} sub={sus ? `Plan ${sus.plan_id} · pagada hasta ${formatoFecha(sus.pagado_hasta)}` : "Sin suscripción"}>
+                <Pildora tono={ESTADO_TEXTO[est].tono}>{ESTADO_TEXTO[est].texto}</Pildora>
+              </TituloTarjeta>
+              {sus?.nota_interna && <span className="text-xs text-muted">Nota: {sus.nota_interna}</span>}
+              <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
+                <FormAccion accion={registrarPagoManual} boton="Registrar pago" className="rounded-2xl bg-chip p-4">
+                  <input type="hidden" name="empresa_id" value={f.id} />
+                  <div className="grid grid-cols-3 gap-3">
+                    <Campo etiqueta="Meses" name="meses" type="number" min="1" max="24" defaultValue="1" />
+                    <Campo etiqueta="Monto (COP)" name="monto" type="number" min="0" defaultValue={String(precio(sus?.plan_id))} />
+                    <Selector etiqueta="Tipo" name="proveedor" defaultValue="manual">
+                      <option value="manual">Pago manual</option>
+                      <option value="cortesia">Cortesía</option>
+                    </Selector>
+                  </div>
+                </FormAccion>
+                <FormAccion accion={ajustarSuscripcion} boton="Aplicar ajuste" className="rounded-2xl bg-chip p-4">
+                  <input type="hidden" name="empresa_id" value={f.id} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Campo etiqueta="Días extra" name="dias_extra" type="number" defaultValue="0" />
+                    <Selector etiqueta="Suspensión manual" name="suspendida" defaultValue={sus?.suspendida ? "si" : "no"}>
+                      <option value="no">Sin suspender</option>
+                      <option value="si">Suspendida</option>
+                    </Selector>
+                  </div>
+                  <Campo etiqueta="Nota interna" name="nota" defaultValue={sus?.nota_interna ?? ""} />
+                </FormAccion>
+              </div>
+            </Tarjeta>
+          );
+        })}
+
+        <Tarjeta delay={0.3}>
+          <TituloTarjeta titulo="Nueva joyería" sub="Crea la empresa, su primera sede y el acceso de la superadministradora" />
+          <FormAccion accion={crearEmpresa} boton="Crear cliente">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+              <Campo etiqueta="Nombre comercial" name="nombre" required />
+              <Campo etiqueta="Identificador (para la tienda)" name="slug" required placeholder="mi-joyeria" />
+              <Selector etiqueta="Plan" name="plan_id">
+                {(planes ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {formatoCOP(p.precio_mensual)}</option>)}
+              </Selector>
+              <Campo etiqueta="Días de prueba" name="dias_prueba" type="number" defaultValue="15" />
+              <Campo etiqueta="Primera sede" name="sede" required defaultValue="Sede Principal" />
+              <Campo etiqueta="Nombre superadmin" name="admin_nombre" required />
+              <Campo etiqueta="Correo superadmin" name="admin_email" type="email" required />
+            </div>
+          </FormAccion>
+        </Tarjeta>
+      </main>
+    </div>
+  );
+}

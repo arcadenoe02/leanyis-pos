@@ -1,0 +1,93 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { esPlataformaAdmin } from "@/lib/sesion";
+import { crearClienteAdmin } from "@/lib/supabase/admin";
+import { crearClienteServidor } from "@/lib/supabase/server";
+import type { EstadoForm } from "@/lib/acciones/auth";
+
+async function exigirPlataforma() {
+  if (!(await esPlataformaAdmin())) throw new Error("No autorizado");
+}
+
+const esquemaPago = z.object({
+  empresa_id: z.string().uuid(),
+  meses: z.coerce.number().int().min(1).max(24),
+  monto: z.coerce.number().int().min(0),
+  proveedor: z.enum(["manual", "cortesia"]),
+});
+
+export async function registrarPagoManual(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaPago.safeParse(Object.fromEntries(form));
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const supabase = await crearClienteServidor(); // la función valida que seas dueño de la plataforma
+  const { data, error } = await supabase.rpc("registrar_pago_suscripcion", {
+    p_empresa: r.data.empresa_id, p_monto: r.data.monto, p_meses: r.data.meses, p_proveedor: r.data.proveedor,
+    p_referencia: `${r.data.proveedor}:${Date.now()}`,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: `Pago registrado. Pagada hasta ${data}.` };
+}
+
+const esquemaAjuste = z.object({
+  empresa_id: z.string().uuid(),
+  dias_extra: z.coerce.number().int().min(-60).max(120),
+  suspendida: z.enum(["si", "no"]).transform((v) => v === "si"),
+  nota: z.string().trim().max(300).transform((v) => v || null),
+});
+
+export async function ajustarSuscripcion(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaAjuste.safeParse(Object.fromEntries(form));
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("ajustar_suscripcion", {
+    p_empresa: r.data.empresa_id, p_dias_extra: r.data.dias_extra, p_suspendida: r.data.suspendida, p_nota: r.data.nota,
+  });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: "Suscripción actualizada." };
+}
+
+const esquemaEmpresa = z.object({
+  nombre: z.string().trim().min(2).max(120),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/, "El identificador solo admite minúsculas, números y guiones"),
+  plan_id: z.string().min(1),
+  dias_prueba: z.coerce.number().int().min(0).max(90),
+  sede: z.string().trim().min(2, "Escribe el nombre de la primera sede"),
+  admin_nombre: z.string().trim().min(3, "Escribe el nombre de la superadministradora"),
+  admin_email: z.string().trim().toLowerCase().email("Correo no válido"),
+});
+
+/** Da de alta una joyería nueva: empresa, suscripción, primera sede y su superadministrador. */
+export async function crearEmpresa(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaEmpresa.safeParse(Object.fromEntries(form));
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const d = r.data;
+  const admin = crearClienteAdmin();
+
+  const { data: emp, error: e1 } = await admin.from("empresas").insert({ nombre: d.nombre, slug: d.slug }).select("id").single();
+  if (e1 || !emp) return { error: e1?.message.includes("unique") ? "Ese identificador ya existe." : e1?.message };
+
+  const hasta = new Date(Date.now() + d.dias_prueba * 86400000).toISOString().slice(0, 10);
+  const { error: e2 } = await admin.from("suscripciones").insert({ empresa_id: emp.id, plan_id: d.plan_id, pagado_hasta: hasta });
+  const { data: sede, error: e3 } = await admin.from("sedes").insert({ empresa_id: emp.id, nombre: d.sede }).select("id").single();
+  const clave = randomBytes(9).toString("base64url");
+  const { data: u, error: e4 } = await admin.auth.admin.createUser({ email: d.admin_email, password: clave, email_confirm: true });
+  const e5 = u?.user
+    ? (await admin.from("perfiles").insert({ id: u.user.id, empresa_id: emp.id, sede_id: null, nombre: d.admin_nombre, rol: "superadmin" })).error
+    : null;
+  const err = e2 ?? e3 ?? e4 ?? e5;
+  if (err || !sede) {
+    if (u?.user) await admin.auth.admin.deleteUser(u.user.id);
+    await admin.from("empresas").delete().eq("id", emp.id);
+    return { error: err?.message ?? "No se pudo crear la empresa." };
+  }
+  revalidatePath("/plataforma");
+  return { ok: `${d.nombre} creada. Acceso de ${d.admin_nombre}: ${d.admin_email} con la contraseña temporal`, clave };
+}

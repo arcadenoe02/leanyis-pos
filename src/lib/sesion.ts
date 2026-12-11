@@ -1,0 +1,76 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { crearClienteServidor } from "@/lib/supabase/server";
+import { ESTADOS_ESCRITURA, puedeVer, type EstadoSuscripcion, type Rol } from "@/lib/permisos";
+
+export type Suscripcion = {
+  estado: EstadoSuscripcion;
+  pagado_hasta: string;
+  dias_restantes: number;
+  fin_gracia: string;
+  plan_id: string;
+  plan_nombre: string;
+  precio_mensual: number;
+};
+
+export type Sesion = {
+  userId: string;
+  email: string;
+  perfil: { id: string; nombre: string; rol: Rol; sede_id: string | null; empresa_id: string };
+  empresa: { id: string; nombre: string; slug: string; jornada_semanal_horas: number };
+  sede: { id: string; nombre: string } | null;
+  suscripcion: Suscripcion | null;
+  puedeEscribir: boolean;
+  esPlataforma: boolean;
+};
+
+/** Datos de la sesión actual (una vez por petición). Null si no hay perfil. */
+export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
+  const supabase = await crearClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const [{ data: perfil }, { data: plataforma }] = await Promise.all([
+    supabase.from("perfiles").select("id, nombre, rol, sede_id, empresa_id, activo, empresas(id, nombre, slug, jornada_semanal_horas), sedes(id, nombre)").eq("id", user.id).maybeSingle(),
+    supabase.from("plataforma_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (!perfil || !perfil.activo) return null;
+  const { data: sus } = await supabase.rpc("mi_suscripcion").maybeSingle<Suscripcion>();
+  // superadmin y contador ven el detalle; los demás solo necesitan saber si se puede escribir
+  const { data: estado } = await supabase.rpc("estado_de_suscripcion", { p_empresa: perfil.empresa_id });
+  const estadoFinal = (sus?.estado ?? estado ?? "solo_lectura") as EstadoSuscripcion;
+
+  const empresa = perfil.empresas as unknown as Sesion["empresa"];
+  const sede = perfil.sedes as unknown as Sesion["sede"];
+  return {
+    userId: user.id,
+    email: user.email ?? "",
+    perfil: { id: perfil.id, nombre: perfil.nombre, rol: perfil.rol as Rol, sede_id: perfil.sede_id, empresa_id: perfil.empresa_id },
+    empresa,
+    sede,
+    suscripcion: sus ? { ...sus, estado: estadoFinal } : null,
+    puedeEscribir: ESTADOS_ESCRITURA.includes(estadoFinal),
+    esPlataforma: !!plataforma,
+  };
+});
+
+export async function exigirSesion() {
+  const s = await obtenerSesion();
+  if (!s) redirect("/salir?e=perfil");
+  return s;
+}
+
+export async function exigirModulo(modulo: string) {
+  const s = await exigirSesion();
+  if (!puedeVer(s.perfil.rol, modulo)) redirect("/inicio");
+  return s;
+}
+
+export async function esPlataformaAdmin() {
+  const supabase = await crearClienteServidor();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data } = await supabase.from("plataforma_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+  return !!data;
+}

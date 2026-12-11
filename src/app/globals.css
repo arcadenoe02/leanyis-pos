@@ -1,26 +1,156 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================
+   Leanyis · tokens del prototipo v2
+   Vidrio gris/blanco esmerilado, acento verde petróleo, dock oscuro.
+   ============================================================ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --text: #1a1d1c;
+  --muted: #5c6361;
+  --line: rgba(26, 29, 28, 0.1);
+  --border: rgba(255, 255, 255, 0.75);
+  --header: rgba(240, 241, 240, 0.72);
+  --panel: rgba(234, 236, 235, 0.55);
+  --card: rgba(248, 249, 248, 0.62);
+  --solid: #fafbfa;
+  --chip: rgba(26, 29, 28, 0.05);
+  --input: rgba(255, 255, 255, 0.7);
+  --icon-btn: #f8f9f8;
+  --ghost: rgba(255, 255, 255, 0.45);
+  --ghost-border: rgba(26, 29, 28, 0.14);
+  --rail: rgba(110, 117, 115, 0.32);
+  --rail-fg: #ffffff;
+  --shadow: 0 10px 30px rgba(40, 50, 48, 0.08);
+  --av: #1a1d1c;
+  --av-text: #ffffff;
+  --teal: #1f5c58;
+  --teal-hover: #163f3c;
+  --teal-ink: #1f5c58;
+  --teal-soft: rgba(31, 92, 88, 0.1);
+  --surface: #ffffff;
+  --inv: linear-gradient(165deg, #3a4644 0%, #1e2625 100%);
+  --inv-text: #f2f4f3;
+  --inv-muted: rgba(242, 244, 243, 0.68);
+  --bg: linear-gradient(180deg, #e2e5e3 0%, #d7dad8 100%);
+  --blob-a: rgba(120, 128, 126, 0.55);
+  --blob-b: rgba(255, 255, 255, 0.85);
+  --blob-c: rgba(180, 186, 184, 0.7);
+  --halo: rgba(255, 255, 255, 0.75);
+  --lamp-glow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 22px rgba(255, 255, 255, 0.95);
+  --warn-bg: rgba(26, 29, 28, 0.08);
+  --warn-fg: #1a1d1c;
+  --bad-bg: rgba(180, 50, 40, 0.1);
+  --bad-fg: #8e2a20;
+  color-scheme: light;
+}
+
+.dark {
+  --text: #eceFee;
+  --muted: #a4aca9;
+  --line: rgba(255, 255, 255, 0.09);
+  --border: rgba(255, 255, 255, 0.08);
+  --header: rgba(44, 48, 47, 0.72);
+  --panel: rgba(36, 40, 39, 0.55);
+  --card: rgba(52, 57, 56, 0.55);
+  --solid: rgba(66, 72, 70, 0.6);
+  --chip: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.06);
+  --icon-btn: rgba(255, 255, 255, 0.08);
+  --ghost: rgba(255, 255, 255, 0.04);
+  --ghost-border: rgba(255, 255, 255, 0.16);
+  --rail: rgba(70, 76, 74, 0.45);
+  --rail-fg: #eceFee;
+  --shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  --av: #eceFee;
+  --av-text: #1a1d1c;
+  --teal: #2c807a;
+  --teal-hover: #35958e;
+  --teal-ink: #6fc7bf;
+  --teal-soft: rgba(111, 199, 191, 0.16);
+  --surface: #1e2221;
+  --inv: linear-gradient(165deg, #f1f3f2 0%, #cbd0ce 100%);
+  --inv-text: #1a1d1c;
+  --inv-muted: rgba(26, 29, 28, 0.62);
+  --bg: linear-gradient(180deg, #191c1b 0%, #121514 100%);
+  --blob-a: rgba(0, 0, 0, 0.55);
+  --blob-b: rgba(90, 98, 96, 0.35);
+  --blob-c: rgba(60, 66, 64, 0.5);
+  --halo: rgba(255, 255, 255, 0.04);
+  --lamp-glow: none;
+  --warn-bg: rgba(255, 255, 255, 0.1);
+  --warn-fg: #eceFee;
+  --bad-bg: rgba(240, 120, 100, 0.16);
+  --bad-fg: #f4a394;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-borde: var(--border);
+  --color-header: var(--header);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-solid: var(--solid);
+  --color-chip: var(--chip);
+  --color-input: var(--input);
+  --color-icon-btn: var(--icon-btn);
+  --color-ghost: var(--ghost);
+  --color-ghost-border: var(--ghost-border);
+  --color-rail: var(--rail);
+  --color-rail-fg: var(--rail-fg);
+  --color-av: var(--av);
+  --color-av-text: var(--av-text);
+  --color-teal: var(--teal);
+  --color-teal-hover: var(--teal-hover);
+  --color-teal-ink: var(--teal-ink);
+  --color-teal-soft: var(--teal-soft);
+  --color-surface: var(--surface);
+  --color-inv-text: var(--inv-text);
+  --color-inv-muted: var(--inv-muted);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-bad-bg: var(--bad-bg);
+  --color-bad-fg: var(--bad-fg);
+  --shadow-suave: var(--shadow);
+  --animate-bi: bi 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-ti: ti 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes bi {
+  from { opacity: 0; filter: blur(16px); transform: translateY(8px) scale(0.995); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+@keyframes ti {
+  from { opacity: 0; filter: blur(12px); letter-spacing: 0.06em; }
+  to { opacity: 1; filter: blur(0); letter-spacing: -0.02em; }
 }
 
+html, body { min-height: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  transition: background 0.35s, color 0.35s;
+}
+button { cursor: pointer; font-family: inherit; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.vidrio { backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); }
+.inv { background: var(--inv); color: var(--inv-text); }
+.hv { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.hv:hover { transform: translateY(-3px); }
+.ns { scrollbar-width: none; }
+.ns::-webkit-scrollbar { display: none; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -136,3 +136,32 @@ export async function cambiarPlanCliente(_: EstadoForm, form: FormData): Promise
   revalidatePath("/plataforma");
   return { ok: r.data.precio_mensual_personalizado === null ? "Plan actualizado (precio del plan)." : "Plan y precio propio actualizados." };
 }
+
+const esquemaAcceso = z.object({
+  perfil_id: z.string().uuid(),
+  nombre: z.string().trim().min(3, "Escribe el nombre").max(120),
+  email: z.string().trim().toLowerCase().email("Correo no válido"),
+  nueva_clave: z.enum(["si", "no"]).optional().transform((v) => v === "si"),
+});
+
+/** Corrige el nombre y el correo de la superadministradora de un cliente; opcionalmente le da una contraseña temporal nueva. */
+export async function actualizarAccesoCliente(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaAcceso.safeParse(Object.fromEntries(form));
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const d = r.data;
+  const admin = crearClienteAdmin();
+  const { data: perfil } = await admin.from("perfiles").select("id, empresa_id, rol").eq("id", d.perfil_id).maybeSingle();
+  if (!perfil || perfil.rol !== "superadmin") return { error: "Ese acceso no es de una superadministradora." };
+
+  const clave = d.nueva_clave ? randomBytes(9).toString("base64url") : undefined;
+  const { error: e1 } = await admin.auth.admin.updateUserById(d.perfil_id, { email: d.email, email_confirm: true, ...(clave ? { password: clave } : {}) });
+  if (e1) return { error: e1.message.toLowerCase().includes("already") ? "Ya existe otro usuario con ese correo." : e1.message };
+  const { error: e2 } = await admin.from("perfiles").update({ nombre: d.nombre }).eq("id", d.perfil_id);
+  if (e2) return { error: e2.message };
+  await admin.from("auditoria").insert({ empresa_id: perfil.empresa_id, accion: "plataforma_cambio_acceso", detalle: { perfil: d.perfil_id, email: d.email, nueva_clave: Boolean(clave) } });
+  revalidatePath("/plataforma");
+  return clave
+    ? { ok: `Acceso actualizado. Entrega a ${d.nombre} su correo ${d.email} y esta contraseña temporal:`, clave }
+    : { ok: `Acceso actualizado: ${d.nombre} entra con ${d.email}.` };
+}

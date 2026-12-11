@@ -5,10 +5,11 @@ import { FormAccion } from "@/components/form-accion";
 import { Lampara } from "@/components/lampara-tema";
 import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
-import { ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
+import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
 import { esPlataformaAdmin } from "@/lib/sesion";
+import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Plataforma" };
@@ -30,6 +31,10 @@ export default async function Plataforma() {
   ]);
   const filas = (empresas ?? []) as unknown as Fila[];
   const estados = await Promise.all(filas.map((f) => supabase.rpc("estado_de_suscripcion", { p_empresa: f.id })));
+  // Superadministradoras de cada cliente con su correo (solo visible para el dueño de la plataforma).
+  const admin = crearClienteAdmin();
+  const { data: superadmins } = await admin.from("perfiles").select("id, empresa_id, nombre").eq("rol", "superadmin");
+  const correos = new Map(await Promise.all((superadmins ?? []).map(async (u) => [u.id, (await admin.auth.admin.getUserById(u.id)).data.user?.email ?? ""] as const)));
   const precioPlan = (id?: string) => planes?.find((p) => p.id === id)?.precio_mensual ?? 0;
   const precio = (sus: Fila["suscripciones"]) => sus?.precio_mensual_personalizado ?? precioPlan(sus?.plan_id);
   const nombrePlan = (id?: string) => planes?.find((p) => p.id === id)?.nombre ?? id;
@@ -95,6 +100,20 @@ export default async function Plataforma() {
                   </div>
                   <Campo etiqueta="Nota interna" name="nota" defaultValue={sus?.nota_interna ?? ""} />
                 </FormAccion>
+                {(superadmins ?? []).filter((u) => u.empresa_id === f.id).map((u) => (
+                  <FormAccion key={u.id} accion={actualizarAccesoCliente} boton="Guardar acceso" className="rounded-2xl bg-chip p-4">
+                    <input type="hidden" name="perfil_id" value={u.id} />
+                    <span className="text-sm font-medium">Acceso de la superadministradora</span>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Campo etiqueta="Nombre" name="nombre" required defaultValue={u.nombre} />
+                      <Campo etiqueta="Correo" name="email" type="email" required defaultValue={correos.get(u.id) ?? ""} />
+                    </div>
+                    <label className="flex items-center gap-2 text-sm text-muted">
+                      <input type="checkbox" name="nueva_clave" value="si" className="size-4 accent-[var(--teal)]" />
+                      Generar una contraseña temporal nueva
+                    </label>
+                  </FormAccion>
+                ))}
                 {sus && (
                   <FormAccion accion={cambiarPlanCliente} boton="Guardar plan y precio" className="rounded-2xl bg-chip p-4">
                     <input type="hidden" name="empresa_id" value={f.id} />

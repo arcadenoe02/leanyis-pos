@@ -5,5 +5,6 @@ cd "$(dirname "$0")/../.."
 sudo -u postgres psql -q -c "drop database if exists leanyis_test" -c "create database leanyis_test"
 args=(-d leanyis_test -q -v ON_ERROR_STOP=1 -f supabase/tests/stub_auth.sql)
 for f in supabase/migrations/*.sql; do args+=(-f "$f"); done
-args+=(-f supabase/seed.sql -c "grant all on all tables in schema public to authenticated, service_role;" -f supabase/tests/rls.sql)
+args+=(-f supabase/seed.sql -c "grant all on all tables in schema public to authenticated, service_role;" )
+for f in supabase/tests/prueba_*.sql; do args+=(-f "$f"); done
 sudo -u postgres psql "${args[@]}"

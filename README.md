@@ -10,7 +10,7 @@ Construido como SaaS multiempresa: cada joyería es una *empresa* que paga una m
 | Fase | Qué incluye | Estado |
 |---|---|---|
 | 1. Base | Login, 4 roles, sedes, equipo, tema claro/oscuro (lámpara), mensualidad con bloqueo escalonado, panel de la plataforma, exportar datos | ✅ |
-| 2. Vender e inventario | Catálogo con QR y código alfanumérico, stock por sede y traslados, contado y plan separe, todos los medios de pago, caja | ⏳ |
+| 2. Vender e inventario | Piezas con código alfanumérico y QR, etiquetas, stock por sede, entradas y traslados, precio del metal, POS con lector/cámara, contado y plan separe con abonos, pagos mixtos, comprobante 80 mm, caja con cuadre | ✅ |
 | 3. Equipo | Marcar entrada/salida al ingresar, horarios, descanso, jornada de 42 h configurable, horas extra con recargos | ⏳ |
 | 4. DIAN, clientes y taller | Facturación electrónica con proveedor autorizado, fidelización, órdenes de taller | ⏳ |
 | 5. Tienda en línea | Catálogo público, WhatsApp, recordatorios de mensualidad por correo y WhatsApp | ⏳ |
@@ -22,7 +22,7 @@ Construido como SaaS multiempresa: cada joyería es una *empresa* que paga una m
 | Inicio, Equipo, Inventario | ✓ | ✓ | ✓ | ✓ |
 | Vender, Separe, Taller | ✓ | ✓ | ✓ | |
 | Clientes | ✓ | ✓ | ✓ | |
-| Caja y DIAN | ✓ | ✓ | | ✓ |
+| Caja y DIAN | ✓ | ✓ | ✓ (su sede) | ✓ |
 | Tienda en línea | ✓ | ✓ | | |
 | Ajustes (empresa, sedes, equipo) | ✓ | | | |
 | Mensualidad y exportar datos | ✓ | | | ✓ |
@@ -63,10 +63,11 @@ En Supabase > Authentication desactiva el registro público (los accesos los cre
 ## Pruebas
 
 ```bash
-supabase/tests/probar.sh      # 16 pruebas de permisos y bloqueo sobre un Postgres local
+supabase/tests/probar.sh      # 41 pruebas de permisos, bloqueo, inventario, ventas y separes sobre un Postgres local
 npm run lint && npm run build
 # Recorrido en navegador (con la app y Supabase corriendo):
 CHROME_PATH=/usr/bin/google-chrome node e2e/recorrido.mjs
+CHROME_PATH=/usr/bin/google-chrome node e2e/ventas.mjs     # inventario, venta mixta, separe, abono, caja
 DATABASE_URL=... CHROME_PATH=... node e2e/bloqueo.mjs   # usa WOMPI_EVENTS_SECRET=test_events_local
 ```
 

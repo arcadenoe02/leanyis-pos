@@ -15,7 +15,10 @@ export async function GET() {
   const supabase = await crearClienteServidor();
   const datos: Record<string, unknown> = { exportado: new Date().toISOString(), empresa: s.empresa.nombre };
   for (const t of TABLAS) {
-    const { data } = await supabase.from(t).select("*"); // RLS limita a la empresa del usuario
+    // RLS limita a la empresa; además se filtra explícito por si quien exporta es el dueño en la demo.
+    const q = supabase.from(t).select("*");
+    const { data } = await (t === "empresas" ? q.eq("id", s.empresa.id)
+      : ["suscripciones", "pagos_suscripcion", "sedes", "perfiles"].includes(t) ? q.eq("empresa_id", s.empresa.id) : q);
     datos[t] = data ?? [];
   }
   const fecha = new Date().toISOString().slice(0, 10);

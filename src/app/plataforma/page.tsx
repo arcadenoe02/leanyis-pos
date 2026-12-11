@@ -5,6 +5,7 @@ import { FormAccion } from "@/components/form-accion";
 import { Lampara } from "@/components/lampara-tema";
 import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
+import { entrarDemo } from "@/lib/acciones/demo";
 import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
@@ -25,11 +26,11 @@ export default async function Plataforma() {
   if (!(await esPlataformaAdmin())) redirect("/inicio");
   const supabase = await crearClienteServidor();
   const [{ data: empresas }, { data: planes }, { data: pagos }] = await Promise.all([
-    supabase.from("empresas").select("id, nombre, slug, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
+    supabase.from("empresas").select("id, nombre, slug, es_demo, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
     supabase.from("planes").select("id, nombre, precio_mensual, precio_anual, max_sedes, max_usuarios, activo").order("orden"),
     supabase.from("pagos_suscripcion").select("monto, created_at").gte("created_at", haceDias(30)),
   ]);
-  const filas = (empresas ?? []) as unknown as Fila[];
+  const filas = ((empresas ?? []) as unknown as (Fila & { es_demo: boolean })[]).filter((f) => !f.es_demo);
   const estados = await Promise.all(filas.map((f) => supabase.rpc("estado_de_suscripcion", { p_empresa: f.id })));
   // Superadministradoras de cada cliente con su correo (solo visible para el dueño de la plataforma).
   const admin = crearClienteAdmin();
@@ -47,7 +48,9 @@ export default async function Plataforma() {
         titulo="Plataforma"
         acciones={
           <>
-            <a href="/inicio" className="flex h-10 items-center rounded-full bg-icon-btn px-4 text-sm text-text no-underline">Ir al POS</a>
+            <form action={entrarDemo.bind(null, "superadmin")}>
+              <button type="submit" title="Abre la empresa demo con datos ficticios para probar cada rol" className="flex h-10 items-center rounded-full border-0 bg-icon-btn px-4 text-sm text-text">Demo</button>
+            </form>
             <Lampara />
             <form action={cerrarSesion}><button type="submit" className="h-10 rounded-full border-0 bg-icon-btn px-4 text-sm text-text">Salir</button></form>
           </>

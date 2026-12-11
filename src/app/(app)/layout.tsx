@@ -3,6 +3,7 @@ import { BannerSuscripcion } from "@/components/banner-suscripcion";
 import { Encabezado } from "@/components/encabezado";
 import { Lampara } from "@/components/lampara-tema";
 import { Dock, Rail, type Accion } from "@/components/navegacion";
+import { MenuVista } from "@/components/plataforma/menu-vista";
 import { Icono } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
 import { modulosDe, NOMBRE_ROL, puedeVer } from "@/lib/permisos";
@@ -33,13 +34,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="relative px-4 pb-[130px] pt-5">
       <Encabezado
+        empresa={sesion.empresa}
         acciones={
           <>
-            {sesion.esPlataforma && (
-              <a href="/plataforma" aria-label="Panel de la plataforma" title="Panel de la plataforma" className="flex size-10 items-center justify-center rounded-full bg-icon-btn text-text max-sm:hidden">
-                <Icono d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" size={18} />
-              </a>
-            )}
             <Lampara />
             <form action={cerrarSesion}>
               <button
@@ -57,9 +54,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       />
       <Rail modulos={rail} />
       <main className="vidrio relative z-[2] mx-auto mt-[-44px] box-border max-w-[1220px] rounded-[40px] border border-borde bg-panel px-[clamp(16px,2.4vw,28px)] pb-7 pt-[76px] shadow-suave max-[860px]:mx-2.5 max-[860px]:mt-3.5 max-[860px]:pt-6 min-[861px]:ml-[max(96px,calc((100%-1220px)/2))] min-[861px]:mr-[max(20px,calc((100%-1220px)/2))]">
+        {sesion.esPlataforma && (
+          <p className="m-0 mb-4 rounded-2xl bg-chip px-4 py-2.5 text-sm text-muted">
+            Estás en la <strong className="font-medium text-text">empresa demo</strong> como {NOMBRE_ROL[rol]}. Los datos son ficticios; cambia de rol con el menú de la derecha.
+          </p>
+        )}
         <BannerSuscripcion sesion={sesion} />
         {children}
       </main>
+      {sesion.esPlataforma && <MenuVista rolActual={rol} />}
       <Dock modulos={dock} acciones={sesion.puedeEscribir ? acciones : []} />
     </div>
   );

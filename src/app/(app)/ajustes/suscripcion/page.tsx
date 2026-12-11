@@ -19,7 +19,7 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
   const s = await exigirSesion();
   const supabase = await crearClienteServidor();
   const [{ data: pagos }, { data: plan }, { data: precio }] = await Promise.all([
-    supabase.from("pagos_suscripcion").select("id, monto, periodo_desde, periodo_hasta, proveedor, estado, created_at").order("created_at", { ascending: false }).limit(24),
+    supabase.from("pagos_suscripcion").select("id, monto, periodo_desde, periodo_hasta, proveedor, estado, created_at").eq("empresa_id", s.empresa.id).order("created_at", { ascending: false }).limit(24),
     s.suscripcion ? supabase.from("planes").select("max_sedes, max_usuarios").eq("id", s.suscripcion.plan_id).single() : Promise.resolve({ data: null }),
     supabase.rpc("precio_de_suscripcion", { p_empresa: s.empresa.id }).maybeSingle<{ mensual: number; anual: number | null }>(),
   ]);

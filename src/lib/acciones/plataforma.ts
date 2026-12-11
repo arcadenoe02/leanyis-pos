@@ -61,6 +61,7 @@ const esquemaEmpresa = z.object({
   sede: z.string().trim().min(2, "Escribe el nombre de la primera sede"),
   admin_nombre: z.string().trim().min(3, "Escribe el nombre de la superadministradora"),
   admin_email: z.string().trim().toLowerCase().email("Correo no válido"),
+  precio_mensual_personalizado: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.coerce.number().int().min(0).nullable()),
 });
 
 /** Da de alta una joyería nueva: empresa, suscripción, primera sede y su superadministrador. */
@@ -75,7 +76,7 @@ export async function crearEmpresa(_: EstadoForm, form: FormData): Promise<Estad
   if (e1 || !emp) return { error: e1?.message.includes("unique") ? "Ese identificador ya existe." : e1?.message };
 
   const hasta = new Date(Date.now() + d.dias_prueba * 86400000).toISOString().slice(0, 10);
-  const { error: e2 } = await admin.from("suscripciones").insert({ empresa_id: emp.id, plan_id: d.plan_id, pagado_hasta: hasta });
+  const { error: e2 } = await admin.from("suscripciones").insert({ empresa_id: emp.id, plan_id: d.plan_id, pagado_hasta: hasta, precio_mensual_personalizado: d.precio_mensual_personalizado });
   const { data: sede, error: e3 } = await admin.from("sedes").insert({ empresa_id: emp.id, nombre: d.sede }).select("id").single();
   const clave = randomBytes(9).toString("base64url");
   const { data: u, error: e4 } = await admin.auth.admin.createUser({ email: d.admin_email, password: clave, email_confirm: true });
@@ -90,4 +91,48 @@ export async function crearEmpresa(_: EstadoForm, form: FormData): Promise<Estad
   }
   revalidatePath("/plataforma");
   return { ok: `${d.nombre} creada. Acceso de ${d.admin_nombre}: ${d.admin_email} con la contraseña temporal`, clave };
+}
+
+const vacioANull = (v: unknown) => (v === "" || v === undefined ? null : v);
+
+const esquemaPlan = z.object({
+  id: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,30}$/, "El código del plan solo admite minúsculas, números y guiones"),
+  nombre: z.string().trim().min(2, "Escribe el nombre del plan").max(60),
+  precio_mensual: z.coerce.number().int().min(0),
+  precio_anual: z.preprocess(vacioANull, z.coerce.number().int().min(0).nullable()),
+  max_sedes: z.coerce.number().int().min(1).max(100),
+  max_usuarios: z.coerce.number().int().min(1).max(1000),
+  activo: z.enum(["si", "no"]).transform((v) => v === "si"),
+});
+
+/** Crea o edita un plan de la mensualidad. */
+export async function guardarPlan(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaPlan.safeParse(Object.fromEntries(form));
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const supabase = await crearClienteServidor(); // RLS: solo el dueño de la plataforma gestiona planes
+  const { error } = await supabase.from("planes").upsert(r.data, { onConflict: "id" });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: `Plan "${r.data.nombre}" guardado.` };
+}
+
+const esquemaPlanCliente = z.object({
+  empresa_id: z.string().uuid(),
+  plan_id: z.string().min(1),
+  precio_mensual_personalizado: z.preprocess(vacioANull, z.coerce.number().int().min(0).nullable()),
+});
+
+/** Cambia el plan de un cliente y, si se indica, su precio mensual propio. */
+export async function cambiarPlanCliente(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaPlanCliente.safeParse(Object.fromEntries(form));
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from("suscripciones")
+    .update({ plan_id: r.data.plan_id, precio_mensual_personalizado: r.data.precio_mensual_personalizado })
+    .eq("empresa_id", r.data.empresa_id);
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: r.data.precio_mensual_personalizado === null ? "Plan actualizado (precio del plan)." : "Plan y precio propio actualizados." };
 }

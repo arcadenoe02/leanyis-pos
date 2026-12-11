@@ -18,9 +18,10 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
   const { pago } = await searchParams;
   const s = await exigirSesion();
   const supabase = await crearClienteServidor();
-  const [{ data: pagos }, { data: plan }] = await Promise.all([
+  const [{ data: pagos }, { data: plan }, { data: precio }] = await Promise.all([
     supabase.from("pagos_suscripcion").select("id, monto, periodo_desde, periodo_hasta, proveedor, estado, created_at").order("created_at", { ascending: false }).limit(24),
-    s.suscripcion ? supabase.from("planes").select("precio_anual, max_sedes, max_usuarios").eq("id", s.suscripcion.plan_id).single() : Promise.resolve({ data: null }),
+    s.suscripcion ? supabase.from("planes").select("max_sedes, max_usuarios").eq("id", s.suscripcion.plan_id).single() : Promise.resolve({ data: null }),
+    supabase.rpc("precio_de_suscripcion", { p_empresa: s.empresa.id }).maybeSingle<{ mensual: number; anual: number | null }>(),
   ]);
   const sus = s.suscripcion;
   const esDueña = s.perfil.rol === "superadmin";
@@ -49,9 +50,9 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
                 <a href="/api/suscripcion/pagar?ciclo=mensual" className="inline-flex h-[42px] items-center rounded-full bg-teal px-[18px] text-sm font-medium text-white no-underline">
                   Pagar 1 mes
                 </a>
-                {plan?.precio_anual ? (
+                {precio?.anual ? (
                   <a href="/api/suscripcion/pagar?ciclo=anual" className="inline-flex h-[42px] items-center rounded-full border border-white/30 px-[18px] text-sm text-inv-text no-underline">
-                    Pagar 1 año · {formatoCOP(plan.precio_anual)}
+                    Pagar 1 año · {formatoCOP(precio.anual)}
                   </a>
                 ) : null}
               </div>

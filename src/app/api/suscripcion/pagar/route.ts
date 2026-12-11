@@ -11,11 +11,11 @@ export async function GET(request: NextRequest) {
   }
   const anual = request.nextUrl.searchParams.get("ciclo") === "anual";
   const supabase = await crearClienteServidor();
-  const { data: plan } = await supabase.from("planes").select("precio_mensual, precio_anual").eq("id", s.suscripcion.plan_id).single();
-  if (!plan) return NextResponse.redirect(new URL("/ajustes/suscripcion", request.url));
+  const { data: precio } = await supabase.rpc("precio_de_suscripcion", { p_empresa: s.empresa.id }).maybeSingle<{ mensual: number; anual: number | null }>();
+  if (!precio) return NextResponse.redirect(new URL("/ajustes/suscripcion", request.url));
 
-  const meses = anual && plan.precio_anual ? 12 : 1;
-  const monto = meses === 12 ? plan.precio_anual! : plan.precio_mensual;
+  const meses = anual && precio.anual ? 12 : 1;
+  const monto = meses === 12 ? precio.anual! : precio.mensual;
   const base = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
   try {
     const url = urlCheckout({

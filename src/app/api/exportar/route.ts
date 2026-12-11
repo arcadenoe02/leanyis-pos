@@ -4,7 +4,7 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 
 // Tablas de la empresa que se exportan (crece con cada fase).
 const TABLAS = ["empresas", "sedes", "perfiles", "suscripciones", "pagos_suscripcion", "precios_metal", "productos", "stock",
-  "movimientos_inventario", "clientes", "cajas", "ventas", "venta_items", "pagos"] as const;
+  "movimientos_inventario", "clientes", "cajas", "ventas", "venta_items", "pagos", "horarios", "turnos", "horas_extra"] as const;
 
 /** Copia completa de los datos de la empresa. Funciona siempre, incluso en solo lectura. */
 export async function GET() {

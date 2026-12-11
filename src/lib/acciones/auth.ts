@@ -12,8 +12,11 @@ export async function iniciarSesion(_: EstadoForm, form: FormData): Promise<Esta
   if (!email || !password) return { error: "Escribe tu correo y tu contraseña." };
 
   const supabase = await crearClienteServidor();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "Correo o contraseña incorrectos." };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return { error: "Correo o contraseña incorrectos." };
+  // El dueño de la plataforma entra a su panel (no marca turno).
+  const { data: duenio } = await supabase.from("plataforma_admins").select("user_id").eq("user_id", data.user.id).maybeSingle();
+  if (duenio) redirect("/plataforma");
   // Marcación de llegada: al iniciar sesión queda registrada la entrada en la sede
   // (si la persona no la desmarcó y la empresa lo tiene activo). Si falla, no impide entrar.
   if (form.get("marcar") === "on") {

@@ -2,13 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import { cookies } from "next/headers";
 import { Fondo } from "@/components/fondo";
+import { NOMBRE_PLATAFORMA } from "@/lib/marca";
 import "./globals.css";
 
 const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: ["300", "400", "500", "600"] });
 
 export const metadata: Metadata = {
-  title: { default: "Leanyis", template: "%s · Leanyis" },
-  description: "Sistema POS de Leanyis Jewelry",
+  title: { default: NOMBRE_PLATAFORMA, template: `%s · ${NOMBRE_PLATAFORMA}` },
+  description: "Sistema POS para joyerías",
 };
 
 export const viewport: Viewport = {

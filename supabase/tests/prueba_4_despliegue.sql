@@ -1,0 +1,14 @@
+-- Datos base y permisos de la API para instalaciones nuevas.
+\o /dev/null
+create or replace function pg_temp.ok(c boolean, msg text) returns void language plpgsql as $$
+begin if not coalesce(c,false) then raise exception 'FALLA: %', msg; end if; raise notice 'ok  %', msg; end $$;
+reset role;
+select pg_temp.ok((select count(*) from planes) = 3, 'planes cargados por migración');
+insert into empresas (id, nombre, slug) values ('99999999-0000-4000-8000-000000000009', 'Joyería Nueva', 'nueva');
+select pg_temp.ok((select count(*) from precios_metal where empresa_id = '99999999-0000-4000-8000-000000000009') = 5, 'empresa nueva arranca con precios del metal');
+delete from empresas where id = '99999999-0000-4000-8000-000000000009';
+select pg_temp.ok(has_table_privilege('authenticated', 'public.turnos', 'select'), 'la API puede leer las tablas (RLS decide las filas)');
+select pg_temp.ok(not has_table_privilege('anon', 'public.ventas', 'select'), 'visitantes sin sesión no leen ventas');
+select pg_temp.ok(not has_function_privilege('authenticated', 'public.plataforma_sin_dueno()', 'execute'), 'solo el servidor consulta si la plataforma tiene dueño');
+\o
+\echo DESPLIEGUE OK

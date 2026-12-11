@@ -44,3 +44,5 @@ next-env.d.ts
 # capturas de pruebas
 /e2e/capturas
 supabase/.temp
+
+/.apphosting/

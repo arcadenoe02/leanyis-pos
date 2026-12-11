@@ -1,0 +1,12 @@
+# Configuración de Firebase App Hosting (se despliega solo con cada push a main).
+# Las variables y secretos se cargan en la consola de Firebase:
+#   App Hosting > (backend) > Configuración > Entorno
+# Ver README, sección "Puesta en marcha".
+runConfig:
+  # 0 = no cobra mientras nadie la usa (el primer acceso tras un rato tarda 1-3 s).
+  minInstances: 0
+  # Tope para que un pico de tráfico nunca dispare el costo.
+  maxInstances: 2
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512

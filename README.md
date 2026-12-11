@@ -42,20 +42,26 @@ El dueño de la plataforma (tú) puede registrar pagos, dar días extra, suspend
 
 ## Puesta en marcha (todo en la nube, sin descargar nada)
 
-Cada cambio que entra a `main` se publica solo: **Vercel** despliega la app y la **GitHub Action** `Migraciones Supabase` aplica los cambios de la base de datos. Cada PR recibe además un enlace de vista previa de Vercel.
+Cada cambio que entra a `main` se publica solo: **Firebase App Hosting** compila y despliega la app, y la **GitHub Action** `Migraciones Supabase` aplica los cambios de la base de datos.
+
+Costos con el tráfico de una joyería: App Hosting pide el plan Blaze (pago por uso), pero el uso queda dentro de la cuota gratuita mensual (Cloud Run, Cloud Build, Secret Manager); se paga del orden de centavos de dólar por el almacenamiento de la imagen. `apphosting.yaml` deja `minInstances: 0` y `maxInstances: 2` para que el costo no se dispare. Supabase gratis: 500 MB de base de datos y el proyecto se pausa tras 7 días sin actividad (se reactiva desde el panel sin perder datos); con uso diario no se pausa.
 
 Una sola vez:
 
-1. **Supabase**: crea el proyecto (región São Paulo). En *Authentication > Sign In / Providers* desactiva "Allow new users to sign up".
+1. **Supabase**: crea el proyecto en la región **East US (North Virginia)**, la más cercana a los servidores de la app. En *Authentication > Sign In / Providers* desactiva "Allow new users to sign up".
 2. **GitHub** (*Settings > Secrets and variables > Actions*), crea tres secretos:
    - `SUPABASE_ACCESS_TOKEN`: token de supabase.com/dashboard/account/tokens
    - `SUPABASE_PROJECT_REF`: el id del proyecto (lo que va en `https://<id>.supabase.co`)
    - `SUPABASE_DB_PASSWORD`: la contraseña de la base de datos que elegiste al crear el proyecto
    Luego en *Actions > Migraciones Supabase > Run workflow* para crear las tablas la primera vez.
-3. **Vercel**: importa el repositorio y agrega las variables de `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL` y `INSTALACION_CLAVE`; las de Wompi cuando las tengas).
-4. Abre `https://<tu-app>/instalar`, escribe la clave de instalación y crea tu cuenta de dueño.
-5. En `/plataforma` da de alta a Leanyis Jewelry con su superadministradora. Ella crea la segunda sede y el equipo desde *Ajustes*.
-6. En Wompi, configura la URL de eventos: `https://<tu-app>/api/webhooks/wompi`.
+3. **Firebase**: en un proyecto con plan Blaze (pon una alerta de presupuesto de USD 1 en Google Cloud > Facturación), entra a *App Hosting > Comenzar*, conecta GitHub, elige `leanyis-pos`, rama `main`, carpeta raíz `/`, región `us-east4`, y activa los despliegues automáticos.
+4. En *App Hosting > backend > Configuración > Entorno* agrega:
+   - Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL` (la URL `…hosted.app` del backend).
+   - Secretos: `SUPABASE_SERVICE_ROLE_KEY` e `INSTALACION_CLAVE` (y las de Wompi cuando las tengas).
+   Después lanza un nuevo despliegue para que las tome.
+5. Abre `https://<tu-app>/instalar`, escribe la clave de instalación y crea tu cuenta de dueño.
+6. En `/plataforma` da de alta a Leanyis Jewelry con su superadministradora. Ella crea la segunda sede y el equipo desde *Ajustes*.
+7. En Wompi, configura la URL de eventos: `https://<tu-app>/api/webhooks/wompi`.
 
 ### Desarrollo local (opcional)
 

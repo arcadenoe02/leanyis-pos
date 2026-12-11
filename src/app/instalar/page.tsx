@@ -17,7 +17,7 @@ export default async function Instalar() {
       <Encabezado titulo="Instalación" acciones={<Lampara />} />
       <div className="vidrio animate-bi relative mx-auto mt-[-44px] flex max-w-[640px] flex-col gap-5 rounded-[40px] border border-borde bg-panel px-[clamp(18px,3vw,32px)] pb-8 pt-[76px] shadow-suave max-md:mt-3.5 max-md:pt-8">
         {error ? (
-          <p role="alert" className="m-0 text-[15px] text-bad-fg">No se pudo consultar la base de datos. Revisa que las migraciones se hayan aplicado y las variables de Supabase en Vercel.</p>
+          <p role="alert" className="m-0 text-[15px] text-bad-fg">No se pudo consultar la base de datos. Revisa que las migraciones se hayan aplicado y las variables de Supabase en Firebase App Hosting.</p>
         ) : !configurada ? (
           <p className="m-0 text-[15px] text-muted">La instalación está cerrada. <Link href="/login">Ir a iniciar sesión</Link>.</p>
         ) : !libre ? (

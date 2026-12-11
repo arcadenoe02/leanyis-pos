@@ -72,7 +72,7 @@ export function Marca({ empresa }: { empresa?: MarcaEmpresa }) {
   return (
     <div className="flex items-center gap-2.5">
       {empresa ? <MonogramaInicial nombre={nombre} /> : <MonogramaPlataforma />}
-      <span className="max-w-[180px] truncate text-2xl font-light lowercase leading-none tracking-[-0.01em] max-sm:hidden">{nombre}</span>
+      <span className={`max-w-[180px] truncate text-2xl font-light leading-none tracking-[-0.01em] max-sm:hidden ${empresa ? "lowercase" : ""}`}>{nombre}</span>
     </div>
   );
 }

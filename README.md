@@ -40,25 +40,26 @@ El estado se calcula desde la fecha `pagado_hasta` (hora de Colombia), así que 
 
 El dueño de la plataforma (tú) puede registrar pagos, dar días extra, suspender o reactivar desde `/plataforma`.
 
-## Puesta en marcha
+## Puesta en marcha (todo en la nube, sin descargar nada)
 
-1. Crea un proyecto en [Supabase](https://supabase.com) (región São Paulo es la más cercana).
-2. Aplica la base de datos:
-   ```bash
-   npx supabase link --project-ref <tu-ref>
-   npx supabase db push          # migraciones
-   psql "<cadena de conexión>" -f supabase/seed.sql   # planes, Leanyis y sus 2 sedes
-   ```
-3. Copia `.env.example` a `.env.local` y llena las llaves (Supabase > Project Settings > API, y Wompi).
-4. Crea tu usuario de dueño de la plataforma y el de la superadministradora de Leanyis:
-   ```bash
-   node --env-file=.env.local scripts/crear-usuario.mjs tu@correo.com '<clave>' 'Tu nombre' plataforma
-   node --env-file=.env.local scripts/crear-usuario.mjs dueña@leanyis.com '<clave>' 'Nombre' superadmin
-   ```
-5. `npm install && npm run dev` y entra a http://localhost:3000.
-6. En Wompi, configura la URL de eventos: `https://<tu-dominio>/api/webhooks/wompi`.
+Cada cambio que entra a `main` se publica solo: **Vercel** despliega la app y la **GitHub Action** `Migraciones Supabase` aplica los cambios de la base de datos. Cada PR recibe además un enlace de vista previa de Vercel.
 
-En Supabase > Authentication desactiva el registro público (los accesos los crea la superadministradora).
+Una sola vez:
+
+1. **Supabase**: crea el proyecto (región São Paulo). En *Authentication > Sign In / Providers* desactiva "Allow new users to sign up".
+2. **GitHub** (*Settings > Secrets and variables > Actions*), crea tres secretos:
+   - `SUPABASE_ACCESS_TOKEN`: token de supabase.com/dashboard/account/tokens
+   - `SUPABASE_PROJECT_REF`: el id del proyecto (lo que va en `https://<id>.supabase.co`)
+   - `SUPABASE_DB_PASSWORD`: la contraseña de la base de datos que elegiste al crear el proyecto
+   Luego en *Actions > Migraciones Supabase > Run workflow* para crear las tablas la primera vez.
+3. **Vercel**: importa el repositorio y agrega las variables de `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL` y `INSTALACION_CLAVE`; las de Wompi cuando las tengas).
+4. Abre `https://<tu-app>/instalar`, escribe la clave de instalación y crea tu cuenta de dueño.
+5. En `/plataforma` da de alta a Leanyis Jewelry con su superadministradora. Ella crea la segunda sede y el equipo desde *Ajustes*.
+6. En Wompi, configura la URL de eventos: `https://<tu-app>/api/webhooks/wompi`.
+
+### Desarrollo local (opcional)
+
+`supabase/seed.sql` carga datos de prueba (Leanyis y 2 sedes) y `scripts/crear-usuario.mjs` crea usuarios sin pasar por la app.
 
 ## Pruebas
 

@@ -5,7 +5,7 @@ import { FormAccion } from "@/components/form-accion";
 import { Lampara } from "@/components/lampara-tema";
 import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
-import { ajustarSuscripcion, crearEmpresa, registrarPagoManual } from "@/lib/acciones/plataforma";
+import { ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
 import { esPlataformaAdmin } from "@/lib/sesion";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Plataforma" };
 
 type Fila = {
   id: string; nombre: string; slug: string;
-  suscripciones: { plan_id: string; pagado_hasta: string; suspendida: boolean; nota_interna: string | null } | null;
+  suscripciones: { plan_id: string; pagado_hasta: string; suspendida: boolean; nota_interna: string | null; precio_mensual_personalizado: number | null } | null;
 };
 
 const haceDias = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
@@ -24,14 +24,16 @@ export default async function Plataforma() {
   if (!(await esPlataformaAdmin())) redirect("/inicio");
   const supabase = await crearClienteServidor();
   const [{ data: empresas }, { data: planes }, { data: pagos }] = await Promise.all([
-    supabase.from("empresas").select("id, nombre, slug, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna)").order("nombre"),
-    supabase.from("planes").select("id, nombre, precio_mensual").order("orden"),
+    supabase.from("empresas").select("id, nombre, slug, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
+    supabase.from("planes").select("id, nombre, precio_mensual, precio_anual, max_sedes, max_usuarios, activo").order("orden"),
     supabase.from("pagos_suscripcion").select("monto, created_at").gte("created_at", haceDias(30)),
   ]);
   const filas = (empresas ?? []) as unknown as Fila[];
   const estados = await Promise.all(filas.map((f) => supabase.rpc("estado_de_suscripcion", { p_empresa: f.id })));
-  const precio = (id?: string) => planes?.find((p) => p.id === id)?.precio_mensual ?? 0;
-  const mrr = filas.reduce((a, f) => a + precio(f.suscripciones?.plan_id), 0);
+  const precioPlan = (id?: string) => planes?.find((p) => p.id === id)?.precio_mensual ?? 0;
+  const precio = (sus: Fila["suscripciones"]) => sus?.precio_mensual_personalizado ?? precioPlan(sus?.plan_id);
+  const nombrePlan = (id?: string) => planes?.find((p) => p.id === id)?.nombre ?? id;
+  const mrr = filas.reduce((a, f) => a + precio(f.suscripciones), 0);
   const cobrado30 = (pagos ?? []).reduce((a, p) => a + p.monto, 0);
 
   return (
@@ -66,7 +68,7 @@ export default async function Plataforma() {
           const sus = f.suscripciones;
           return (
             <Tarjeta key={f.id} delay={0.2 + i * 0.05}>
-              <TituloTarjeta titulo={f.nombre} sub={sus ? `Plan ${sus.plan_id} · pagada hasta ${formatoFecha(sus.pagado_hasta)}` : "Sin suscripción"}>
+              <TituloTarjeta titulo={f.nombre} sub={sus ? `Plan ${nombrePlan(sus.plan_id)} · ${formatoCOP(precio(sus))}/mes${sus.precio_mensual_personalizado !== null ? " (precio propio)" : ""} · pagada hasta ${formatoFecha(sus.pagado_hasta)}` : "Sin suscripción"}>
                 <Pildora tono={ESTADO_TEXTO[est].tono}>{ESTADO_TEXTO[est].texto}</Pildora>
               </TituloTarjeta>
               {sus?.nota_interna && <span className="text-xs text-muted">Nota: {sus.nota_interna}</span>}
@@ -75,7 +77,7 @@ export default async function Plataforma() {
                   <input type="hidden" name="empresa_id" value={f.id} />
                   <div className="grid grid-cols-3 gap-3">
                     <Campo etiqueta="Meses" name="meses" type="number" min="1" max="24" defaultValue="1" />
-                    <Campo etiqueta="Monto (COP)" name="monto" type="number" min="0" defaultValue={String(precio(sus?.plan_id))} />
+                    <Campo etiqueta="Monto (COP)" name="monto" type="number" min="0" defaultValue={String(precio(sus))} />
                     <Selector etiqueta="Tipo" name="proveedor" defaultValue="manual">
                       <option value="manual">Pago manual</option>
                       <option value="cortesia">Cortesía</option>
@@ -93,6 +95,18 @@ export default async function Plataforma() {
                   </div>
                   <Campo etiqueta="Nota interna" name="nota" defaultValue={sus?.nota_interna ?? ""} />
                 </FormAccion>
+                {sus && (
+                  <FormAccion accion={cambiarPlanCliente} boton="Guardar plan y precio" className="rounded-2xl bg-chip p-4">
+                    <input type="hidden" name="empresa_id" value={f.id} />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Selector etiqueta="Plan" name="plan_id" defaultValue={sus.plan_id}>
+                        {(planes ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.max_sedes} sedes</option>)}
+                      </Selector>
+                      <Campo etiqueta="Precio mensual propio (COP)" name="precio_mensual_personalizado" type="number" min="0"
+                        defaultValue={sus.precio_mensual_personalizado?.toString() ?? ""} placeholder={`Vacío = ${formatoCOP(precioPlan(sus.plan_id))}`} />
+                    </div>
+                  </FormAccion>
+                )}
               </div>
             </Tarjeta>
           );
@@ -105,14 +119,37 @@ export default async function Plataforma() {
               <Campo etiqueta="Nombre comercial" name="nombre" required />
               <Campo etiqueta="Identificador (para la tienda)" name="slug" required placeholder="mi-joyeria" />
               <Selector etiqueta="Plan" name="plan_id">
-                {(planes ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {formatoCOP(p.precio_mensual)}</option>)}
+                {(planes ?? []).filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {formatoCOP(p.precio_mensual)} · {p.max_sedes} sedes</option>)}
               </Selector>
+              <Campo etiqueta="Precio mensual propio (opcional)" name="precio_mensual_personalizado" type="number" min="0" placeholder="Vacío = precio del plan" />
               <Campo etiqueta="Días de prueba" name="dias_prueba" type="number" defaultValue="15" />
               <Campo etiqueta="Primera sede" name="sede" required defaultValue="Sede Principal" />
               <Campo etiqueta="Nombre superadmin" name="admin_nombre" required />
               <Campo etiqueta="Correo superadmin" name="admin_email" type="email" required />
             </div>
           </FormAccion>
+        </Tarjeta>
+
+        <Tarjeta delay={0.35}>
+          <TituloTarjeta titulo="Planes" sub="Precios y límites de sedes y usuarios. Un cliente con precio propio no cambia al editar el plan." />
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
+            {[...(planes ?? []), null].map((p) => (
+              <FormAccion key={p?.id ?? "nuevo"} accion={guardarPlan} boton={p ? "Guardar plan" : "Crear plan"} className="rounded-2xl bg-chip p-4">
+                <div className="grid grid-cols-2 gap-3">
+                  {p ? <input type="hidden" name="id" value={p.id} /> : <Campo etiqueta="Código (ej. a-la-medida)" name="id" required />}
+                  <Campo etiqueta="Nombre" name="nombre" required defaultValue={p?.nombre ?? ""} />
+                  <Campo etiqueta="Precio mensual (COP)" name="precio_mensual" type="number" min="0" required defaultValue={p ? String(p.precio_mensual) : ""} />
+                  <Campo etiqueta="Precio anual (opcional)" name="precio_anual" type="number" min="0" defaultValue={p?.precio_anual?.toString() ?? ""} />
+                  <Campo etiqueta="Máx. sedes" name="max_sedes" type="number" min="1" required defaultValue={String(p?.max_sedes ?? 2)} />
+                  <Campo etiqueta="Máx. usuarios" name="max_usuarios" type="number" min="1" required defaultValue={String(p?.max_usuarios ?? 15)} />
+                  <Selector etiqueta="Disponible para clientes nuevos" name="activo" defaultValue={p?.activo === false ? "no" : "si"}>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                  </Selector>
+                </div>
+              </FormAccion>
+            ))}
+          </div>
         </Tarjeta>
       </main>
     </div>

@@ -20,10 +20,9 @@ export async function POST(request: Request) {
 
   const admin = crearClienteAdmin();
   // Validar que el monto corresponda al plan (evita pagos parciales manipulados)
-  const { data: sus } = await admin.from("suscripciones").select("plan_id, planes(precio_mensual, precio_anual)").eq("empresa_id", ref.empresaId).single();
-  const planes = sus?.planes as unknown as { precio_mensual: number; precio_anual: number | null } | undefined;
-  if (!planes) return NextResponse.json({ error: "empresa desconocida" }, { status: 404 });
-  const esperado = ref.meses === 12 && planes.precio_anual ? planes.precio_anual : planes.precio_mensual * ref.meses;
+  const { data: precio } = await admin.rpc("precio_de_suscripcion", { p_empresa: ref.empresaId }).maybeSingle<{ mensual: number; anual: number | null }>();
+  if (!precio) return NextResponse.json({ error: "empresa desconocida" }, { status: 404 });
+  const esperado = ref.meses === 12 && precio.anual ? precio.anual : precio.mensual * ref.meses;
   const pagado = Math.round(tx.amount_in_cents / 100);
   if (pagado < esperado) {
     await admin.from("auditoria").insert({ empresa_id: ref.empresaId, accion: "pago_monto_incorrecto", detalle: { tx: tx.id, pagado, esperado } });

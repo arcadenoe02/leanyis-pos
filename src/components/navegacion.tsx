@@ -68,7 +68,7 @@ export function Dock({ modulos, acciones }: { modulos: Pick<Modulo, "id" | "ruta
                 key={m.id}
                 href={m.ruta}
                 aria-current={a ? "page" : undefined}
-                className={`flex h-[42px] flex-none items-center whitespace-nowrap rounded-full px-4 text-sm no-underline transition-colors max-[860px]:px-[11px] max-[860px]:text-[13px] ${a ? "bg-[#2F6F6A] text-white dark:bg-[#2C807A]" : "text-[rgba(242,244,243,.85)] hover:text-white"}`}
+                className={`flex h-[42px] flex-none items-center whitespace-nowrap rounded-full px-4 text-sm no-underline transition-colors max-[860px]:px-[11px] max-[860px]:text-[13px] ${a ? "bg-teal text-white" : "text-[rgba(242,244,243,.85)] hover:text-white"}`}
               >
                 {m.etiqueta}
               </Link>

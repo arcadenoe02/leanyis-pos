@@ -5,7 +5,7 @@ export type MarcaEmpresa = { nombre: string; slug: string } | null | undefined;
 /** Monograma de Leanyis (L en esmeralda talla esmeralda), diseñado para ese cliente. */
 export function MonogramaLeanyis({ size = 42 }: { size?: number }) {
   return (
-    <span role="img" aria-label="Leanyis Jewelry" className="flex flex-none items-center justify-center rounded-full bg-av" style={{ width: size, height: size }}>
+    <span role="img" aria-label="Leanyis Jewelry" className="anillo-oro flex flex-none items-center justify-center rounded-full bg-av" style={{ width: size, height: size }}>
       <svg width={size * 0.72} height={size * 0.72} viewBox="40 6 120 188" fill="none" aria-hidden="true">
         <g stroke="var(--av-text)" strokeLinecap="round" strokeLinejoin="round">
           <path d="M94 42 C88 26 76 16 60 12" strokeWidth="7" />
@@ -37,7 +37,7 @@ function LogotipoLeanyis({ className = "" }: { className?: string }) {
 /** Monograma genérico: inicial de la joyería dentro de una talla esmeralda. */
 function MonogramaInicial({ nombre, size = 42 }: { nombre: string; size?: number }) {
   return (
-    <span role="img" aria-label={nombre} className="flex flex-none items-center justify-center rounded-full bg-av" style={{ width: size, height: size }}>
+    <span role="img" aria-label={nombre} className="anillo-oro flex flex-none items-center justify-center rounded-full bg-av" style={{ width: size, height: size }}>
       <svg width={size * 0.72} height={size * 0.72} viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <path d="M30 8 L70 8 L88 26 L88 74 L70 92 L30 92 L12 74 L12 26 Z" stroke="var(--av-text)" strokeWidth="5" strokeLinejoin="round" />
         <text x="50" y="66" textAnchor="middle" fontSize="44" fontWeight="300" fill="var(--av-text)" fontFamily="var(--font-outfit), sans-serif">
@@ -51,7 +51,7 @@ function MonogramaInicial({ nombre, size = 42 }: { nombre: string; size?: number
 /** Marca de la plataforma: gema facetada neutra. */
 function MonogramaPlataforma({ size = 42 }: { size?: number }) {
   return (
-    <span role="img" aria-label={NOMBRE_PLATAFORMA} className="flex flex-none items-center justify-center rounded-full bg-av" style={{ width: size, height: size }}>
+    <span role="img" aria-label={NOMBRE_PLATAFORMA} className="anillo-oro flex flex-none items-center justify-center rounded-full bg-av" style={{ width: size, height: size }}>
       <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <g stroke="var(--av-text)" strokeWidth="5" strokeLinejoin="round">
           <path d="M22 14 L78 14 L94 38 L50 90 L6 38 Z" />

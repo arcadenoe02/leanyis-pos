@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icono, Intro, Pildora, Tarjeta, TituloTarjeta, formatoFecha } from "@/components/ui";
+import { Icono, Intro, Pildora, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
+import { fechaEnDias, hoyBogota } from "@/lib/formato";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import { modulosDe, NOMBRE_ROL } from "@/lib/permisos";
 import { exigirSesion } from "@/lib/sesion";
@@ -17,10 +18,19 @@ function saludo() {
 export default async function Inicio() {
   const sesion = await exigirSesion();
   const supabase = await crearClienteServidor();
-  const [{ data: sedes }, { data: equipo }] = await Promise.all([
+  const desde = `${hoyBogota()}T00:00:00-05:00`;
+  const [{ data: sedes }, { data: equipo }, { data: ventasHoy }, { data: separes }, { data: metal }] = await Promise.all([
     supabase.from("sedes").select("id, nombre, ciudad, activa").order("created_at"),
     supabase.from("perfiles").select("id, rol, sede_id, activo"),
+    supabase.from("ventas").select("total, tipo, estado, sede_id").gte("created_at", desde).neq("estado", "anulada"),
+    supabase.from("ventas").select("id, vence_el").eq("estado", "separe_activo").lte("vence_el", fechaEnDias(7)),
+    supabase.from("precios_metal").select("clave, nombre, precio_gramo").order("orden"),
   ]);
+  const contadoHoy = (ventasHoy ?? []).filter((v) => v.tipo === "contado");
+  const vendidoHoy = contadoHoy.reduce((a, v) => a + v.total, 0);
+  const hoy = hoyBogota();
+  const vencidos = (separes ?? []).filter((x) => x.vence_el < hoy).length;
+  const porVencer = (separes ?? []).length - vencidos;
   const activos = (equipo ?? []).filter((p) => p.activo);
   const nombre = sesion.perfil.nombre.split(" ")[0];
   const s = sesion.suscripcion;
@@ -45,9 +55,9 @@ export default async function Inicio() {
         <section className="inv animate-bi hv flex min-h-[170px] flex-col justify-between gap-2.5 rounded-3xl p-5" style={{ animationDelay: ".1s" }}>
           <span className="flex flex-col gap-0.5">
             <span className="text-base font-medium">Ventas de hoy</span>
-            <span className="text-xs text-inv-muted">Se activan en la fase 2</span>
+            <span className="text-xs text-inv-muted">{contadoHoy.length} ventas de contado · {(ventasHoy ?? []).length - contadoHoy.length} separes nuevos</span>
           </span>
-          <span className="text-[34px] font-light tracking-[-0.02em]">$0</span>
+          <span className="text-[34px] font-light tracking-[-0.02em]">{formatoCOP(vendidoHoy)}</span>
         </section>
         <Tarjeta delay={0.16} className="hv justify-between">
           <TituloTarjeta titulo="Sedes" sub="Activas en el sistema" />
@@ -79,6 +89,13 @@ export default async function Inicio() {
               <span className="text-sm text-muted">{activos.filter((p) => p.sede_id === sd.id).length} personas</span>
             </div>
           ))}
+        </Tarjeta>
+        <Tarjeta delay={0.35}>
+          <TituloTarjeta titulo="Pendientes" sub="Lo que necesita atención" />
+          <Link href="/separe?f=vencidos" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Separes vencidos</span><Pildora tono={vencidos ? "bad" : "ok"}>{vencidos}</Pildora></Link>
+          <Link href="/separe?f=por_vencer" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Separes que vencen esta semana</span><Pildora tono={porVencer ? "warn" : "ok"}>{porVencer}</Pildora></Link>
+          <TituloTarjeta titulo="Metal hoy" sub="Precio por gramo" />
+          {(metal ?? []).map((m) => <div key={m.clave} className="flex justify-between border-t border-line py-2 text-sm"><span>{m.nombre}</span><span className="font-medium">{formatoCOP(m.precio_gramo)}/g</span></div>)}
         </Tarjeta>
         <Tarjeta delay={0.38}>
           <TituloTarjeta titulo="Accesos" sub="Lo que puedes usar con tu rol" />

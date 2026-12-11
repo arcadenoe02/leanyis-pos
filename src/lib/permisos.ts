@@ -44,7 +44,7 @@ export const MODULOS: Modulo[] = [
   { id: "clientes", ruta: "/clientes", etiqueta: "Clientes", roles: ["superadmin", "admin", "asesor"], lugar: "rail", fase: 4,
     icono: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5",
     descripcion: "Clientes, historial de compras, puntos y niveles de fidelización." },
-  { id: "caja", ruta: "/caja", etiqueta: "Caja y DIAN", roles: ["superadmin", "admin", "contador"], lugar: "rail", fase: 4,
+  { id: "caja", ruta: "/caja", etiqueta: "Caja y DIAN", roles: ["superadmin", "admin", "asesor", "contador"], lugar: "rail", fase: 4,
     icono: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h4",
     descripcion: "Apertura y cierre de caja, facturación electrónica DIAN y notas crédito." },
   { id: "tienda", ruta: "/tienda", etiqueta: "Tienda en línea", roles: ["superadmin", "admin"], lugar: "rail", fase: 5,

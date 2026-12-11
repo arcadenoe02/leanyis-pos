@@ -39,3 +39,26 @@ export function enlaceWhatsApp(telefono: string | null | undefined, mensaje: str
 /** Fecha (AAAA-MM-DD) dentro de n días, hora de Colombia. */
 export const fechaEnDias = (dias: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(Date.now() + dias * 864e5));
+
+/** 450 → "7 h 30" */
+export const horas = (min: number) => {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+};
+export const horasDecimal = (min: number) => (min / 60).toFixed(2).replace(".", ",");
+
+/** Lunes (AAAA-MM-DD) de la semana de una fecha. */
+export function lunesDe(fecha: string) {
+  const d = new Date(fecha + "T12:00:00Z");
+  const dow = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dow);
+  return d.toISOString().slice(0, 10);
+}
+export function sumarDias(fecha: string, n: number) {
+  const d = new Date(fecha + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+/** Fecha local de Colombia de un timestamp ISO. */
+export const fechaLocal = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(iso));
+export const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];

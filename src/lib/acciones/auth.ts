@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -13,7 +14,15 @@ export async function iniciarSesion(_: EstadoForm, form: FormData): Promise<Esta
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "Correo o contraseña incorrectos." };
-  // Fase 3: aquí se registra la hora de entrada en la sede (marcación de turno).
+  // Marcación de llegada: al iniciar sesión queda registrada la entrada en la sede
+  // (si la persona no la desmarcó y la empresa lo tiene activo). Si falla, no impide entrar.
+  if (form.get("marcar") === "on") {
+    const { data: emp } = await supabase.from("empresas").select("marcar_al_ingresar").maybeSingle();
+    if (emp?.marcar_al_ingresar) {
+      const sede = (await cookies()).get("sede")?.value ?? null;
+      await supabase.rpc("marcar_entrada", { p_sede: sede, p_origen: "login" });
+    }
+  }
   redirect("/inicio");
 }
 

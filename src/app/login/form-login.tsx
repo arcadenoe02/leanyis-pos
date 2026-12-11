@@ -16,7 +16,10 @@ export function FormLogin() {
       </div>
       {estado?.error && <p role="alert" className="m-0 text-sm text-bad-fg">{estado.error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-muted">Al ingresar quedará registrada tu hora de llegada (fase 3).</span>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          <input type="checkbox" name="marcar" defaultChecked className="size-4 accent-[var(--teal)]" />
+          Registrar mi hora de llegada
+        </label>
         <Boton type="submit" disabled={enviando}>{enviando ? "Ingresando…" : "Ingresar"}</Boton>
       </div>
     </form>

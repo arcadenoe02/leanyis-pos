@@ -13,6 +13,7 @@ export const METODOS = {
   addi: "Addi",
   sistecredito: "Sistecrédito",
   otro: "Otro",
+  puntos: "Puntos de fidelización",
 } as const;
 export type Metodo = keyof typeof METODOS;
 
@@ -62,3 +63,34 @@ export function sumarDias(fecha: string, n: number) {
 /** Fecha local de Colombia de un timestamp ISO. */
 export const fechaLocal = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(iso));
 export const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+// ---------- Fidelización ----------
+export type Nivel = { id: "plata" | "oro" | "esmeralda"; nombre: string; tono: "neutro" | "warn" | "ok" };
+export const NIVELES: Record<Nivel["id"], Nivel> = {
+  plata: { id: "plata", nombre: "Plata", tono: "neutro" },
+  oro: { id: "oro", nombre: "Oro", tono: "warn" },
+  esmeralda: { id: "esmeralda", nombre: "Esmeralda", tono: "ok" },
+};
+/** Nivel según lo comprado en los últimos 12 meses. */
+export const nivelCliente = (total12m: number, oro: number, esmeralda: number): Nivel =>
+  total12m >= esmeralda ? NIVELES.esmeralda : total12m >= oro ? NIVELES.oro : NIVELES.plata;
+
+// ---------- Taller ----------
+export const TIPOS_TALLER = {
+  reparacion: "Reparación",
+  talla: "Ajuste de talla",
+  grabado: "Grabado",
+  limpieza: "Limpieza y brillo",
+  encargo: "Encargo / fabricación",
+  garantia: "Garantía",
+  otro: "Otro",
+} as const;
+export type TipoTaller = keyof typeof TIPOS_TALLER;
+
+export const ESTADO_TALLER: Record<string, { texto: string; tono: "ok" | "warn" | "bad" | "neutro" }> = {
+  recibida: { texto: "Recibida", tono: "neutro" },
+  en_proceso: { texto: "En el taller", tono: "warn" },
+  lista: { texto: "Lista para entregar", tono: "ok" },
+  entregada: { texto: "Entregada", tono: "neutro" },
+  cancelada: { texto: "Cancelada", tono: "bad" },
+};

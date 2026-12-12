@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { FormAccion } from "@/components/form-accion";
 import { Campo, Tarjeta, TituloTarjeta } from "@/components/ui";
 import { guardarEmpresa } from "@/lib/acciones/ajustes";
+import { guardarFidelizacion } from "@/lib/acciones/clientes";
 import { exigirSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -32,6 +33,21 @@ export default async function AjustesEmpresa() {
             defaultValue={e?.jornada_semanal_horas ?? 42} />
           <p className="m-0 text-xs text-muted">
             Desde el 15 de julio de 2026 la jornada máxima legal en Colombia es de 42 horas (Ley 2101 de 2021). Se usa para calcular horas extra en la fase 3.
+          </p>
+        </FormAccion>
+      </Tarjeta>
+      <Tarjeta delay={0.16}>
+        <TituloTarjeta titulo="Fidelización" sub="Puntos por compra y niveles Plata, Oro y Esmeralda" />
+        <FormAccion accion={guardarFidelizacion} boton="Guardar" deshabilitado={!s.puedeEscribir}>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="fidelizacion_activa" defaultChecked={e?.fidelizacion_activa ?? true} /> Programa de puntos activo</label>
+          <div className="grid grid-cols-2 gap-3">
+            <Campo etiqueta="1 punto por cada ($)" name="puntos_cada" type="number" min="100" defaultValue={e?.puntos_cada ?? 10000} />
+            <Campo etiqueta="Cada punto vale ($)" name="valor_punto" type="number" min="1" defaultValue={e?.valor_punto ?? 100} />
+            <Campo etiqueta="Nivel Oro desde ($ en 12 meses)" name="nivel_oro" type="number" min="1" defaultValue={e?.nivel_oro ?? 3000000} />
+            <Campo etiqueta="Nivel Esmeralda desde ($ en 12 meses)" name="nivel_esmeralda" type="number" min="1" defaultValue={e?.nivel_esmeralda ?? 10000000} />
+          </div>
+          <p className="m-0 text-xs text-muted">
+            Con los valores por defecto el cliente recupera el 1 % de lo que compra. Los puntos se canjean en Vender eligiendo el medio de pago “Puntos de fidelización”.
           </p>
         </FormAccion>
       </Tarjeta>

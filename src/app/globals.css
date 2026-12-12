@@ -210,6 +210,8 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 /* filo dorado de 1 px en las tarjetas oscuras destacadas */
 .inv { box-shadow: inset 0 0 0 1px var(--oro-linea), 0 10px 30px rgba(0, 0, 0, 0.12); }
 .anillo-oro { box-shadow: 0 0 0 1.5px var(--oro), 0 0 12px rgba(212, 175, 55, 0.35); }
+/* En modo oscuro las tarjetas destacadas son claras: oro más profundo para que se lea */
+.dark .inv .texto-oro { background-image: linear-gradient(120deg, #6b4c0c 0%, #a67c1a 30%, #d9b445 50%, #a67c1a 70%, #6b4c0c 100%); }
 .linea-oro { height: 1px; background: var(--oro-grad); opacity: 0.8; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {

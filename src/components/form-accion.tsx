@@ -2,13 +2,14 @@
 
 import { useActionState, type ReactNode } from "react";
 import { Boton, Mensaje } from "@/components/ui";
+import type { ComponentProps } from "react";
 import type { EstadoForm } from "@/lib/acciones/auth";
 
 type Accion = (prev: EstadoForm, form: FormData) => Promise<EstadoForm>;
 
 /** Formulario con mensaje de éxito/error para una server action. */
-export function FormAccion({ accion, children, boton, deshabilitado, className = "" }: {
-  accion: Accion; children: ReactNode; boton: string; deshabilitado?: boolean; className?: string;
+export function FormAccion({ accion, children, boton, deshabilitado, className = "", variante }: {
+  accion: Accion; children: ReactNode; boton: string; deshabilitado?: boolean; className?: string; variante?: ComponentProps<typeof Boton>["variante"];
 }) {
   const [estado, enviar, enviando] = useActionState(accion, undefined);
   return (
@@ -22,7 +23,7 @@ export function FormAccion({ accion, children, boton, deshabilitado, className =
         </Mensaje>
       )}
       <div className="flex justify-end">
-        <Boton type="submit" disabled={enviando || deshabilitado}>{enviando ? "Guardando…" : boton}</Boton>
+        <Boton type="submit" variante={variante} disabled={enviando || deshabilitado}>{enviando ? "Guardando…" : boton}</Boton>
       </div>
     </form>
   );

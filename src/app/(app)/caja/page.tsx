@@ -59,7 +59,7 @@ export default async function Caja({ searchParams }: PageProps<"/caja">) {
       ) : (
         <>
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-            <section className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5"><span className="text-xs text-inv-muted">Ingresos de esta caja</span><span className="text-[28px] font-light">{formatoCOP(totalIngresos)}</span><span className="text-xs text-inv-muted">{(ventas ?? []).length} documentos · abierta {horaCorta(caja.abierta_at)}</span></section>
+            <section className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5"><span className="text-xs text-inv-muted">Ingresos de esta caja</span><span className="texto-oro text-[28px] font-light">{formatoCOP(totalIngresos)}</span><span className="text-xs text-inv-muted">{(ventas ?? []).length} documentos · abierta {horaCorta(caja.abierta_at)}</span></section>
             <Tarjeta delay={0.06} className="gap-1"><span className="text-xs text-muted">Efectivo esperado</span><span className="text-[28px] font-light">{formatoCOP(esperado ?? 0)}</span><span className="text-xs text-muted">Base {formatoCOP(caja.base)} + efectivo recibido</span></Tarjeta>
             <Tarjeta delay={0.12} className="gap-1"><span className="text-xs text-muted">Abonos de separe</span><span className="text-[28px] font-light">{formatoCOP(abonos)}</span></Tarjeta>
           </div>

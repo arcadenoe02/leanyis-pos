@@ -50,7 +50,7 @@ export default async function Separe({ searchParams }: PageProps<"/separe">) {
       </Intro>
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
         {stats.map((x, i) => i === 0 ? (
-          <section key={x.l} className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5"><span className="text-xs text-inv-muted">{x.l}</span><span className="text-[28px] font-light">{formatoCOP(x.v)}</span><span className="text-xs text-inv-muted">{x.n}</span></section>
+          <section key={x.l} className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5"><span className="text-xs text-inv-muted">{x.l}</span><span className="texto-oro text-[28px] font-light">{formatoCOP(x.v)}</span><span className="text-xs text-inv-muted">{x.n}</span></section>
         ) : (
           <Tarjeta key={x.l} delay={i * 0.06} className="gap-1"><span className="text-xs text-muted">{x.l}</span><span className="text-[28px] font-light">{formatoCOP(x.v)}</span><span className="text-xs text-muted">{x.n}</span></Tarjeta>
         ))}

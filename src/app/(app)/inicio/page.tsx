@@ -57,7 +57,7 @@ export default async function Inicio() {
             <span className="text-base font-medium">Ventas de hoy</span>
             <span className="text-xs text-inv-muted">{contadoHoy.length} ventas de contado · {(ventasHoy ?? []).length - contadoHoy.length} separes nuevos</span>
           </span>
-          <span className="text-[34px] font-light tracking-[-0.02em]">{formatoCOP(vendidoHoy)}</span>
+          <span className="texto-oro text-[34px] font-light tracking-[-0.02em]">{formatoCOP(vendidoHoy)}</span>
         </section>
         <Tarjeta delay={0.16} className="hv justify-between">
           <TituloTarjeta titulo="Sedes" sub="Activas en el sistema" />

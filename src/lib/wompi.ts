@@ -10,9 +10,13 @@ import { createHash, timingSafeEqual } from "node:crypto";
  */
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export function urlCheckout(p: { referencia: string; montoCentavos: number; redireccion: string; email?: string }) {
-  const llave = process.env.WOMPI_PUBLIC_KEY;
-  const secreto = process.env.WOMPI_INTEGRITY_SECRET;
+/** Sin `llaves` usa las de la plataforma (mensualidades); con ellas, las de la joyería (tienda). */
+export function urlCheckout(p: {
+  referencia: string; montoCentavos: number; redireccion: string; email?: string; nombre?: string; telefono?: string;
+  llaves?: { publica: string; integridad: string };
+}) {
+  const llave = p.llaves?.publica ?? process.env.WOMPI_PUBLIC_KEY;
+  const secreto = p.llaves?.integridad ?? process.env.WOMPI_INTEGRITY_SECRET;
   if (!llave || !secreto) throw new Error("Faltan las llaves de Wompi en las variables de entorno.");
   const firma = sha256(`${p.referencia}${p.montoCentavos}COP${secreto}`);
   const q = new URLSearchParams({
@@ -24,6 +28,8 @@ export function urlCheckout(p: { referencia: string; montoCentavos: number; redi
     "redirect-url": p.redireccion,
   });
   if (p.email) q.set("customer-data:email", p.email);
+  if (p.nombre) q.set("customer-data:full-name", p.nombre);
+  if (p.telefono) q.set("customer-data:phone-number", p.telefono);
   return `https://checkout.wompi.co/p/?${q.toString()}`;
 }
 
@@ -34,8 +40,8 @@ type EventoWompi = {
   timestamp: number;
 };
 
-export function verificarEvento(cuerpo: unknown): EventoWompi | null {
-  const secreto = process.env.WOMPI_EVENTS_SECRET;
+export function verificarEvento(cuerpo: unknown, secretoEventos?: string): EventoWompi | null {
+  const secreto = secretoEventos ?? process.env.WOMPI_EVENTS_SECRET;
   const ev = cuerpo as EventoWompi;
   if (!secreto || !ev?.signature?.properties || !ev.signature.checksum) return null;
   const valor = (ruta: string) =>
@@ -53,4 +59,26 @@ export function leerReferencia(ref: string) {
   const [pre, empresaId, meses] = ref.split(".");
   if (pre !== "LNY" || !empresaId || !meses) return null;
   return { empresaId, meses: Number(meses) };
+}
+
+// ---------- Tienda en línea (llaves de cada joyería) ----------
+/** Referencia: TND.<pedido>.<marca de tiempo> */
+export const referenciaPedido = (pedidoId: string) => `TND.${pedidoId}.${Date.now()}`;
+export function leerReferenciaPedido(ref: string) {
+  const [pre, pedidoId] = ref.split(".");
+  return pre === "TND" && /^[0-9a-f-]{36}$/.test(pedidoId ?? "") ? pedidoId : null;
+}
+const apiWompi = (llavePublica: string) => (llavePublica.startsWith("pub_prod_") ? "https://production.wompi.co/v1" : "https://sandbox.wompi.co/v1");
+
+export type TransaccionWompi = { id: string; status: string; amount_in_cents: number; reference: string; currency: string };
+/** Consulta la transacción directamente a Wompi (fuente confiable, no la URL de retorno). */
+export async function consultarTransaccion(llavePublica: string, id: string): Promise<TransaccionWompi | null> {
+  if (!/^[\w-]{5,64}$/.test(id)) return null;
+  try {
+    const r = await fetch(`${apiWompi(llavePublica)}/transactions/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    return ((await r.json()) as { data?: TransaccionWompi }).data ?? null;
+  } catch {
+    return null;
+  }
 }

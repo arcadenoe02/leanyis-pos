@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BotonAgregar } from "@/components/tienda/carrito";
+import { BotonAgregar, BotonDeseo } from "@/components/tienda/carrito";
+import { FotoInclinable } from "@/components/tienda/foto-inclinable";
+import { GuiaTallas } from "@/components/tienda/guia-tallas";
 import { FotoPieza } from "@/components/tienda/foto-pieza";
 import { MATERIALES, enlaceWhatsApp } from "@/lib/formato";
-import { cargarTienda, piezaDeTienda } from "@/lib/tienda";
+import { cargarTienda, estanteDe, piezaDeTienda } from "@/lib/tienda";
 
 const cop = (v: number) => "$" + Math.round(v).toLocaleString("es-CO");
 
@@ -27,14 +29,18 @@ export default async function Pieza({ params }: PageProps<"/t/[slug]/[codigo]">)
     ["Quilates", p.quilates ? String(p.quilates).replace(".", ",") + " ct" : null], ["Certificado", p.certificado],
     ["Garantía", p.garantia_meses ? `${p.garantia_meses} meses` : null], ["Referencia", p.codigo],
   ];
+  const estante = estanteDe(p);
   const pregunta = t.whatsapp ? enlaceWhatsApp(t.whatsapp, `Hola ${t.nombre}, me interesa la pieza ${p.nombre} (ref. ${p.codigo}). ¿Me das más información?`) : null;
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href={`/t/${slug}`} className="self-start text-sm text-muted">← Volver al catálogo</Link>
+      <nav className="flex gap-2 text-sm text-muted" aria-label="Ruta">
+        <Link href={`/t/${slug}#salon`} className="text-muted">Salón</Link><span>/</span>
+        <Link href={`/t/${slug}/vitrina/${estante.slug}`} className="text-muted">{estante.nombre}</Link>
+      </nav>
       <div className="grid gap-6 md:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-3">
-          <div className="animate-bi aspect-square overflow-hidden rounded-[32px] border border-borde bg-card shadow-suave"><FotoPieza src={p.fotos[0]} alt={p.nombre} /></div>
+          <FotoInclinable className="animate-bi aspect-square overflow-hidden rounded-[32px] border border-borde bg-card shadow-suave"><FotoPieza src={p.fotos[0]} alt={p.nombre} /></FotoInclinable>
           {p.fotos.length > 1 && (
             <div className="grid grid-cols-5 gap-2">
               {p.fotos.slice(1).map((f) => <a key={f} href={f} target="_blank" rel="noreferrer" className="aspect-square overflow-hidden rounded-2xl border border-borde"><FotoPieza src={f} alt={p.nombre} /></a>)}
@@ -53,6 +59,8 @@ export default async function Pieza({ params }: PageProps<"/t/[slug]/[codigo]">)
           <span className="text-sm text-muted">{p.disponible > 0 ? (p.disponible === 1 ? "Pieza única disponible" : `${p.disponible} disponibles`) : "Agotada por ahora"}</span>
           <div className="flex flex-wrap gap-2">
             <BotonAgregar className="flex-1" pieza={{ id: p.id, codigo: p.codigo, nombre: p.nombre, precio: p.precio, foto: p.fotos[0] ?? null, disponible: p.disponible }} />
+            <BotonDeseo className="size-11" pieza={{ id: p.id, codigo: p.codigo, nombre: p.nombre, precio: p.precio, foto: p.fotos[0] ?? null }} />
+            {["anillos", "argollas"].includes(estante.slug) && <GuiaTallas />}
             {pregunta && <a href={pregunta} target="_blank" rel="noreferrer" className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-ghost-border px-5 text-sm text-text no-underline">Preguntar por WhatsApp</a>}
           </div>
         </section>

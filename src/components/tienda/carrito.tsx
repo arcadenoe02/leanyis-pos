@@ -4,8 +4,10 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, u
 import { enviarPedido } from "@/lib/acciones/tienda";
 
 export type ItemCarrito = { id: string; codigo: string; nombre: string; precio: number; foto: string | null; disponible: number; cantidad: number };
+export type PiezaDeseo = { id: string; codigo: string; nombre: string; precio: number; foto: string | null };
 type Ctx = {
   items: ItemCarrito[]; abierto: boolean; setAbierto: (v: boolean) => void;
+  deseos: PiezaDeseo[]; alternarDeseo: (p: PiezaDeseo) => void;
   agregar: (i: Omit<ItemCarrito, "cantidad">) => void; cambiar: (id: string, cantidad: number) => void; vaciar: () => void;
 };
 const Contexto = createContext<Ctx | null>(null);
@@ -21,8 +23,15 @@ export function CarritoProvider({ slug, children }: { slug: string; children: Re
     if (typeof window === "undefined") return [];
     try { return JSON.parse(localStorage.getItem(clave) ?? "[]"); } catch { return []; }
   });
+  const [deseos, setDeseos] = useState<PiezaDeseo[]>(() => {
+    if (typeof window === "undefined") return [];
+    try { return JSON.parse(localStorage.getItem(`deseos:${slug}`) ?? "[]"); } catch { return []; }
+  });
   const [abierto, setAbierto] = useState(false);
   useEffect(() => { localStorage.setItem(clave, JSON.stringify(items)); }, [items, clave]);
+  useEffect(() => { localStorage.setItem(`deseos:${slug}`, JSON.stringify(deseos)); }, [deseos, slug]);
+  const alternarDeseo: Ctx["alternarDeseo"] = (p) =>
+    setDeseos((xs) => (xs.some((x) => x.id === p.id) ? xs.filter((x) => x.id !== p.id) : [p, ...xs].slice(0, 30)));
   const agregar: Ctx["agregar"] = (i) => {
     setItems((xs) => {
       const e = xs.find((x) => x.id === i.id);
@@ -32,7 +41,7 @@ export function CarritoProvider({ slug, children }: { slug: string; children: Re
     setAbierto(true);
   };
   const cambiar: Ctx["cambiar"] = (id, c) => setItems((xs) => (c <= 0 ? xs.filter((x) => x.id !== id) : xs.map((x) => (x.id === id ? { ...x, cantidad: Math.min(c, Math.min(x.disponible, 5)) } : x))));
-  return <Contexto.Provider value={{ items, abierto, setAbierto, agregar, cambiar, vaciar: () => setItems([]) }}>{children}</Contexto.Provider>;
+  return <Contexto.Provider value={{ items, abierto, setAbierto, deseos, alternarDeseo, agregar, cambiar, vaciar: () => setItems([]) }}>{children}</Contexto.Provider>;
 }
 
 export function BotonCarrito() {
@@ -49,6 +58,34 @@ export function BotonCarrito() {
   );
 }
 
+/** Corazón para guardar la pieza en la lista de deseos (vive en este navegador). */
+export function BotonDeseo({ pieza, className = "" }: { pieza: PiezaDeseo; className?: string }) {
+  const { deseos, alternarDeseo } = useCarrito();
+  const montado = useSyncExternalStore(suscribirse, () => true, () => false);
+  const activo = montado && deseos.some((d) => d.id === pieza.id);
+  return (
+    <button type="button" onClick={() => alternarDeseo(pieza)} aria-pressed={activo} aria-label={activo ? "Quitar de mis deseos" : "Guardar en mis deseos"}
+      style={activo ? { color: "#e0566b" } : undefined}
+      className={`flex size-10 flex-none items-center justify-center rounded-full border border-ghost-border bg-transparent text-inherit transition-transform active:scale-90 ${className}`}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill={activo ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+      </svg>
+    </button>
+  );
+}
+
+export function EnlaceDeseos({ slug }: { slug: string }) {
+  const { deseos } = useCarrito();
+  const montado = useSyncExternalStore(suscribirse, () => true, () => false);
+  const n = montado ? deseos.length : 0;
+  return (
+    <a href={`/t/${slug}/deseos`} aria-label={`Mis deseos (${n})`} className="relative flex size-10 items-center justify-center rounded-full bg-icon-btn text-text no-underline">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+      {n > 0 && <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-av text-[11px] font-medium text-av-text">{n}</span>}
+    </a>
+  );
+}
+
 export function BotonAgregar({ pieza, className = "" }: { pieza: Omit<ItemCarrito, "cantidad">; className?: string }) {
   const { agregar } = useCarrito();
   if (pieza.disponible <= 0) return <span className={`inline-flex h-11 items-center justify-center rounded-full bg-chip px-5 text-sm text-muted ${className}`}>Agotada · pregunta por encargo</span>;
@@ -57,11 +94,11 @@ export function BotonAgregar({ pieza, className = "" }: { pieza: Omit<ItemCarrit
 
 const campo = "h-11 rounded-full border border-borde bg-input px-4 text-sm text-text outline-none focus:border-teal";
 
-export function PanelCarrito({ slug, sedes, whatsapp, mostrarPrecios, envios }: {
-  slug: string; sedes: { id: string; nombre: string }[]; whatsapp: string | null; mostrarPrecios: boolean; envios: string | null;
+export function PanelCarrito({ slug, sedes, whatsapp, mostrarPrecios, envios, pagoEnLinea }: {
+  slug: string; sedes: { id: string; nombre: string }[]; whatsapp: string | null; mostrarPrecios: boolean; envios: string | null; pagoEnLinea: boolean;
 }) {
   const { items, abierto, setAbierto, cambiar, vaciar } = useCarrito();
-  const [d, setD] = useState({ nombre: "", telefono: "", email: "", ciudad: "", entrega: "recoger" as "recoger" | "envio", sede_id: sedes[0]?.id ?? "", direccion: "", notas: "", sitio_web: "" });
+  const [d, setD] = useState({ nombre: "", telefono: "", email: "", ciudad: "", entrega: "recoger" as "recoger" | "envio", sede_id: sedes[0]?.id ?? "", direccion: "", notas: "", sitio_web: "", forma_pago: (pagoEnLinea ? "en_linea" : "whatsapp") as "en_linea" | "whatsapp" });
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<{ numero: string; total: number } | null>(null);
   const [enviando, iniciar] = useTransition();
@@ -70,8 +107,9 @@ export function PanelCarrito({ slug, sedes, whatsapp, mostrarPrecios, envios }: 
 
   const enviar = () => iniciar(async () => {
     setError(null);
-    const r = await enviarPedido({ slug, items: items.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })), ...d });
+    const r = await enviarPedido({ slug, items: items.map((i) => ({ producto_id: i.id, cantidad: i.cantidad })), ...d, forma_pago: pagoEnLinea && mostrarPrecios ? d.forma_pago : "whatsapp" });
     if (r.error) return setError(r.error);
+    if (r.pago) { vaciar(); window.location.assign(r.pago); return; }
     setListo({ numero: r.numero!, total: r.total! }); vaciar();
   });
   const wa = (texto: string) => whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "").replace(/^(\d{10})$/, "57$1")}?text=${encodeURIComponent(texto)}` : null;
@@ -142,11 +180,26 @@ export function PanelCarrito({ slug, sedes, whatsapp, mostrarPrecios, envios }: 
                 value={d.notas} onChange={(e) => setD({ ...d, notas: e.target.value })} aria-label="Notas" />
               <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px]" value={d.sitio_web} onChange={(e) => setD({ ...d, sitio_web: e.target.value })} />
             </div>
+            {pagoEnLinea && mostrarPrecios && (
+              <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+                <legend className="mb-1 text-sm">¿Cómo quieres pagar?</legend>
+                {([["en_linea", "Pagar ahora en línea", "Tarjeta, PSE, Nequi o Bancolombia, con Wompi"], ["whatsapp", "Coordinar el pago por WhatsApp", "Te escribimos para confirmar y pagar"]] as const).map(([k, t, sub]) => (
+                  <label key={k} className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${d.forma_pago === k ? "border-teal bg-teal-soft" : "border-borde"}`}>
+                    <input type="radio" name="forma_pago" className="mt-1 accent-[var(--teal)]" checked={d.forma_pago === k} onChange={() => setD({ ...d, forma_pago: k })} />
+                    <span className="flex flex-col"><span className="font-medium">{t}</span><span className="text-xs text-muted">{sub}</span></span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             {error && <p role="alert" className="m-0 rounded-2xl bg-bad-bg px-4 py-2 text-sm text-bad-fg">{error}</p>}
             <button type="button" onClick={enviar} disabled={enviando} className="bg-teal h-12 rounded-full border-0 text-base font-medium text-white">
-              {enviando ? "Enviando…" : "Enviar pedido"}
+              {enviando ? "Un momento…" : d.forma_pago === "en_linea" && pagoEnLinea && mostrarPrecios ? `Pagar ${cop(total)}` : "Enviar pedido"}
             </button>
-            <p className="m-0 text-center text-xs text-muted">No pagas nada todavía. Te contactamos para confirmar la pieza, el pago y la entrega. Tus datos se usan solo para atender este pedido.</p>
+            <p className="m-0 text-center text-xs text-muted">
+              {d.forma_pago === "en_linea" && pagoEnLinea && mostrarPrecios
+                ? "Te llevamos al pago seguro de Wompi. Al aprobarse, apartamos tus piezas y te escribimos para la entrega."
+                : "No pagas nada todavía. Te contactamos para confirmar la pieza, el pago y la entrega."} Tus datos se usan solo para atender este pedido.
+            </p>
           </>
         )}
       </aside>

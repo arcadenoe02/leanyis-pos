@@ -3,8 +3,8 @@ import Link from "next/link";
 import { FormAccion } from "@/components/form-accion";
 import { SelectorSede } from "@/components/selector-sede";
 import { Campo, Intro, Mensaje, Pildora, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
-import { abrirCaja, anularVenta, cerrarCaja } from "@/lib/acciones/ventas";
-import { ESTADO_VENTA, METODOS, horaCorta, type Metodo } from "@/lib/formato";
+import { abrirCaja, anularVenta, cerrarCaja, emitirDocumento } from "@/lib/acciones/ventas";
+import { ESTADO_VENTA, METODOS, fechaEnDias, horaCorta, type Metodo } from "@/lib/formato";
 import { sedeActiva } from "@/lib/sede-activa";
 import { exigirModulo } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -34,11 +34,21 @@ export default async function Caja({ searchParams }: PageProps<"/caja">) {
   const abonos = validos.filter((p) => p.es_abono).reduce((a, p) => a + p.monto, 0);
   const puedeAnular = ["superadmin", "admin"].includes(s.perfil.rol);
   const puedeOperar = s.perfil.rol !== "contador";
+  const [{ data: dian }, { data: docs }, { data: recientes }] = await Promise.all([
+    supabase.from("config_dian").select("activo, ambiente, prefijo, siguiente_numero, numero_hasta, vigente_hasta").eq("empresa_id", s.empresa.id).maybeSingle(),
+    supabase.from("documentos_dian").select("id, venta_id, prefijo, numero, estado, cufe, mensaje, created_at, ventas(numero, total)").order("created_at", { ascending: false }).limit(30),
+    supabase.from("ventas").select("id, numero, total, created_at, documentos_dian(id)").in("estado", ["pagada", "separe_completado"]).gte("created_at", fechaEnDias(-30)).order("created_at", { ascending: false }).limit(200),
+  ]);
+  const sinDocumento = ((recientes ?? []) as unknown as { id: string; numero: string; total: number; created_at: string; documentos_dian: unknown }[])
+    .filter((v) => !v.documentos_dian || (Array.isArray(v.documentos_dian) && v.documentos_dian.length === 0)).slice(0, 15);
+  const puedeEmitir = ["superadmin", "admin", "contador"].includes(s.perfil.rol);
+  const TONO_DOC: Record<string, "ok" | "warn" | "bad" | "neutro"> = { aceptado: "ok", validando: "warn", pendiente: "warn", rechazado: "bad", error: "bad" };
+  const TEXTO_DOC: Record<string, string> = { aceptado: "Aceptado DIAN", validando: "Validando", pendiente: "Pendiente", rechazado: "Rechazado", error: "Error de envío" };
 
   return (
     <div className="flex flex-col gap-5">
       <Intro acciones={<SelectorSede actual={actual.id} opciones={opciones} fija={fija} />}>
-        Apertura, cierre y cuadre de caja por medio de pago. La facturación electrónica DIAN llega en la fase 4.
+        Apertura, cierre y cuadre de caja por medio de pago. Documentos electrónicos DIAN de cada venta.
       </Intro>
 
       {dif !== null && !Number.isNaN(dif) && (
@@ -103,6 +113,43 @@ export default async function Caja({ searchParams }: PageProps<"/caja">) {
           </Tarjeta>
         </>
       )}
+
+      <Tarjeta delay={0.28}>
+        <TituloTarjeta titulo="Facturación electrónica DIAN" sub={dian?.activo
+          ? `Documento equivalente POS · ${dian.ambiente === "produccion" ? "producción" : "modo de pruebas"} · siguiente ${dian.prefijo ?? ""}${dian.siguiente_numero ?? "—"}${dian.numero_hasta ? ` de ${dian.numero_hasta}` : ""}${dian.vigente_hasta ? ` · resolución vence ${formatoFecha(dian.vigente_hasta)}` : ""}`
+          : "Aún no está activa. La activa el administrador de la plataforma con la resolución DIAN."}>
+          <Pildora tono={dian?.activo ? (dian.ambiente === "produccion" ? "ok" : "warn") : "neutro"}>{dian?.activo ? (dian.ambiente === "produccion" ? "Activa" : "Pruebas") : "Inactiva"}</Pildora>
+        </TituloTarjeta>
+        {dian?.activo && puedeEmitir && sinDocumento.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-warn-bg/60 p-3">
+            <span className="text-xs text-warn-fg">Ventas pagadas sin documento electrónico (últimos 30 días)</span>
+            {sinDocumento.map((v) => (
+              <div key={v.id} className="flex items-center justify-between gap-3 text-sm">
+                <span>{v.numero} · {formatoFecha(v.created_at)} · {formatoCOP(v.total)}</span>
+                <FormAccion accion={emitirDocumento} boton="Emitir"><input type="hidden" name="venta_id" value={v.id} /></FormAccion>
+              </div>
+            ))}
+          </div>
+        )}
+        {(docs ?? []).map((d) => {
+          const venta = d.ventas as unknown as { numero: string; total: number } | null;
+          return (
+            <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-2.5 text-sm">
+              <span className="flex min-w-0 flex-col">
+                <span className="font-medium">{d.prefijo ?? ""}{d.numero} · {venta?.numero} · {formatoCOP(venta?.total ?? 0)}</span>
+                <span className="truncate text-xs text-muted">{d.cufe ? `CUDE ${d.cufe.slice(0, 18)}…` : d.mensaje ?? ""}</span>
+              </span>
+              <span className="flex items-center gap-2">
+                <Pildora tono={TONO_DOC[d.estado]}>{TEXTO_DOC[d.estado] ?? d.estado}</Pildora>
+                {puedeEmitir && ["error", "validando", "pendiente"].includes(d.estado) && (
+                  <FormAccion accion={emitirDocumento} boton="Reintentar"><input type="hidden" name="venta_id" value={d.venta_id} /></FormAccion>
+                )}
+              </span>
+            </div>
+          );
+        })}
+        {dian?.activo && (docs ?? []).length === 0 && <span className="text-sm text-muted">Aún no hay documentos emitidos.</span>}
+      </Tarjeta>
 
       <Tarjeta delay={0.3}>
         <TituloTarjeta titulo="Cierres anteriores" sub={actual.nombre} />

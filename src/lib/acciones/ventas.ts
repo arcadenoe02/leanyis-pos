@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { emitirDocumentoVenta } from "@/lib/dian/emitir";
 import { z } from "zod";
 import { exigirSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { EstadoForm } from "@/lib/acciones/auth";
 
-const METODOS = ["efectivo", "tarjeta_debito", "tarjeta_credito", "nequi", "daviplata", "bre_b", "pse", "transferencia", "addi", "sistecredito", "otro"] as const;
+const METODOS = ["efectivo", "tarjeta_debito", "tarjeta_credito", "nequi", "daviplata", "bre_b", "pse", "transferencia", "addi", "sistecredito", "otro", "puntos"] as const;
 
 /** Traduce los errores de la base de datos a mensajes claros. */
 const limpiar = (m: string) => m.replace(/^.*?ERROR:\s*/, "");
@@ -29,7 +31,7 @@ const esquemaCliente = z.object({
   acepta_mensajes: z.boolean().default(true),
 });
 
-export type ClienteCorto = { id: string; nombre: string; documento: string | null; telefono: string | null };
+export type ClienteCorto = { id: string; nombre: string; documento: string | null; telefono: string | null; puntos?: number };
 
 export async function crearCliente(datos: z.input<typeof esquemaCliente>): Promise<{ error?: string; cliente?: ClienteCorto }> {
   const s = await exigirSesion();
@@ -37,7 +39,7 @@ export async function crearCliente(datos: z.input<typeof esquemaCliente>): Promi
   if (!r.success) return { error: r.error.issues[0]?.message };
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.from("clientes").insert({ ...r.data, empresa_id: s.empresa.id })
-    .select("id, nombre, documento, telefono").single();
+    .select("id, nombre, documento, telefono, puntos").single();
   if (error) return { error: error.message.includes("unique") ? "Ya existe un cliente con ese documento." : limpiar(error.message) };
   return { cliente: data };
 }
@@ -47,7 +49,7 @@ export async function buscarClientes(q: string): Promise<ClienteCorto[]> {
   const t = q.trim().replace(/[%,()]/g, "");
   if (t.length < 2) return [];
   const supabase = await crearClienteServidor();
-  const { data } = await supabase.from("clientes").select("id, nombre, documento, telefono")
+  const { data } = await supabase.from("clientes").select("id, nombre, documento, telefono, puntos")
     .or(`nombre.ilike.%${t}%,documento.ilike.${t}%,telefono.ilike.%${t}%`).order("nombre").limit(8);
   return data ?? [];
 }
@@ -77,6 +79,8 @@ export async function registrarVenta(datos: DatosVenta): Promise<{ error?: strin
   revalidatePath("/vender");
   revalidatePath("/inventario");
   const v = data as { id: string; numero: string; cambio: number };
+  // Documento electrónico DIAN después de responder (no frena la caja)
+  if (d.tipo === "contado") after(() => emitirDocumentoVenta(v.id, { soloAutomatico: true }).then(() => undefined));
   return { id: v.id, numero: v.numero, cambio: v.cambio };
 }
 
@@ -119,6 +123,7 @@ export async function registrarAbono(_: EstadoForm, form: FormData): Promise<Est
   if (error) return { error: limpiar(error.message) };
   revalidatePath("/separe", "layout");
   const r = data as { saldo: number; completado: boolean; cambio: number };
+  if (r.completado) after(() => emitirDocumentoVenta(String(form.get("venta_id")), { soloAutomatico: true }).then(() => undefined));
   const cambio = r.cambio > 0 ? ` Cambio: $${r.cambio.toLocaleString("es-CO")}.` : "";
   return { ok: (r.completado ? "¡Separe pagado por completo! Ya puedes entregar la pieza." : `Abono registrado. Saldo: $${r.saldo.toLocaleString("es-CO")}.`) + cambio };
 }
@@ -137,4 +142,18 @@ export async function anularVenta(_: EstadoForm, form: FormData): Promise<Estado
   if (error) return { error: limpiar(error.message) };
   revalidatePath("/", "layout");
   return { ok: "Listo. Las piezas volvieron al inventario." };
+}
+
+// ---------- Documento electrónico DIAN ----------
+export async function emitirDocumento(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  const s = await exigirSesion();
+  if (!["superadmin", "admin", "contador"].includes(s.perfil.rol)) return { error: "No autorizado." };
+  const id = String(form.get("venta_id") ?? "");
+  const supabase = await crearClienteServidor();
+  // RLS: solo encuentra ventas de la empresa del usuario
+  const { data: v } = await supabase.from("ventas").select("id").eq("id", id).maybeSingle();
+  if (!v) return { error: "Venta no encontrada." };
+  const r = await emitirDocumentoVenta(id);
+  revalidatePath("/caja");
+  return r.estado === "aceptado" ? { ok: r.mensaje } : r.estado === "validando" ? { ok: r.mensaje } : { error: r.mensaje };
 }

@@ -6,7 +6,7 @@ import { Lampara } from "@/components/lampara-tema";
 import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
 import { entrarDemo } from "@/lib/acciones/demo";
-import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
+import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarConfigDian, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
 import { esPlataformaAdmin } from "@/lib/sesion";
@@ -25,16 +25,19 @@ const haceDias = (n: number) => new Date(Date.now() - n * 86400000).toISOString(
 export default async function Plataforma() {
   if (!(await esPlataformaAdmin())) redirect("/inicio");
   const supabase = await crearClienteServidor();
-  const [{ data: empresas }, { data: planes }, { data: pagos }] = await Promise.all([
+  const [{ data: empresas }, { data: planes }, { data: pagos }, { data: configs }] = await Promise.all([
     supabase.from("empresas").select("id, nombre, slug, es_demo, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
     supabase.from("planes").select("id, nombre, precio_mensual, precio_anual, max_sedes, max_usuarios, activo").order("orden"),
     supabase.from("pagos_suscripcion").select("monto, created_at").gte("created_at", haceDias(30)),
+    supabase.from("config_dian").select("*"),
   ]);
   const filas = ((empresas ?? []) as unknown as (Fila & { es_demo: boolean })[]).filter((f) => !f.es_demo);
   const estados = await Promise.all(filas.map((f) => supabase.rpc("estado_de_suscripcion", { p_empresa: f.id })));
   // Superadministradoras de cada cliente con su correo (solo visible para el dueño de la plataforma).
   const admin = crearClienteAdmin();
   const { data: superadmins } = await admin.from("perfiles").select("id, empresa_id, nombre").eq("rol", "superadmin");
+  const { data: conLlave } = await admin.from("credenciales_dian").select("empresa_id");
+  const tieneLlave = new Set((conLlave ?? []).map((c) => c.empresa_id));
   const correos = new Map(await Promise.all((superadmins ?? []).map(async (u) => [u.id, (await admin.auth.admin.getUserById(u.id)).data.user?.email ?? ""] as const)));
   const precioPlan = (id?: string) => planes?.find((p) => p.id === id)?.precio_mensual ?? 0;
   const precio = (sus: Fila["suscripciones"]) => sus?.precio_mensual_personalizado ?? precioPlan(sus?.plan_id);
@@ -117,6 +120,35 @@ export default async function Plataforma() {
                     </label>
                   </FormAccion>
                 ))}
+                {(() => {
+                  const c = configs?.find((x) => x.empresa_id === f.id);
+                  return (
+                    <FormAccion accion={guardarConfigDian} boton="Guardar facturación" className="rounded-2xl bg-chip p-4">
+                      <input type="hidden" name="empresa_id" value={f.id} />
+                      <span className="flex items-center justify-between text-sm font-medium">Facturación electrónica DIAN · MATIAS
+                        <Pildora tono={c?.activo ? (c.ambiente === "produccion" ? "ok" : "warn") : "neutro"}>{c?.activo ? (c.ambiente === "produccion" ? "Producción" : "Pruebas") : "Inactiva"}</Pildora>
+                      </span>
+                      <div className="grid grid-cols-2 gap-3">
+                        <Selector etiqueta="Ambiente" name="ambiente" defaultValue={c?.ambiente ?? "pruebas"}>
+                          <option value="pruebas">Pruebas (sandbox)</option>
+                          <option value="produccion">Producción</option>
+                        </Selector>
+                        <Campo etiqueta="Caja / terminal" name="terminal" defaultValue={c?.terminal ?? "CAJA-1"} />
+                        <Campo etiqueta="URL de la API" name="api_url" className="col-span-2" defaultValue={c?.api_url ?? "https://sandbox-api.matias-api.com/api/ubl2.1"} />
+                        <Campo etiqueta={tieneLlave.has(f.id) ? "Llave (token) · guardada, vacío = no cambiar" : "Llave (token) de MATIAS"} name="token" type="password" autoComplete="off" className="col-span-2" />
+                        <Campo etiqueta="Resolución DIAN" name="resolucion_numero" defaultValue={c?.resolucion_numero ?? ""} />
+                        <Campo etiqueta="Prefijo" name="prefijo" defaultValue={c?.prefijo ?? ""} />
+                        <Campo etiqueta="Rango desde" name="numero_desde" type="number" min="1" defaultValue={c?.numero_desde ?? ""} />
+                        <Campo etiqueta="Rango hasta" name="numero_hasta" type="number" min="1" defaultValue={c?.numero_hasta ?? ""} />
+                        <Campo etiqueta="Siguiente número" name="siguiente_numero" type="number" min="1" defaultValue={c?.siguiente_numero ?? ""} />
+                        <Campo etiqueta="Vigente hasta" name="vigente_hasta" type="date" defaultValue={c?.vigente_hasta ?? ""} />
+                        <input type="hidden" name="vigente_desde" value={c?.vigente_desde ?? ""} />
+                      </div>
+                      <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="activo" defaultChecked={c?.activo ?? false} className="size-4 accent-[var(--teal)]" /> Activa</label>
+                      <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="envio_automatico" defaultChecked={c?.envio_automatico ?? true} className="size-4 accent-[var(--teal)]" /> Enviar automáticamente al cobrar</label>
+                    </FormAccion>
+                  );
+                })()}
                 {sus && (
                   <FormAccion accion={cambiarPlanCliente} boton="Guardar plan y precio" className="rounded-2xl bg-chip p-4">
                     <input type="hidden" name="empresa_id" value={f.id} />

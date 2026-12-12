@@ -15,7 +15,7 @@ export default async function Recibo({ params }: PageProps<"/recibo/[id]">) {
   const { id } = await params;
   const supabase = await crearClienteServidor();
   const { data: v } = await supabase.from("ventas")
-    .select("*, venta_items(*), pagos(metodo, monto, recibido, es_abono, anulado, created_at), clientes(nombre, documento, telefono), sedes(nombre, direccion, telefono), empresas(nombre, nit)")
+    .select("*, venta_items(*), pagos(metodo, monto, recibido, es_abono, anulado, created_at), clientes(nombre, documento, telefono), sedes(nombre, direccion, telefono), empresas(nombre, nit), documentos_dian(prefijo, numero, estado, cufe, qr_url, ambiente)")
     .eq("id", id).maybeSingle();
   if (!v) notFound();
   const pagos = (v.pagos as { metodo: Metodo; monto: number; recibido: number | null; anulado: boolean; created_at: string }[]).filter((p) => !p.anulado);
@@ -24,6 +24,8 @@ export default async function Recibo({ params }: PageProps<"/recibo/[id]">) {
   const emp = v.empresas as { nombre: string; nit: string | null };
   const sede = v.sedes as { nombre: string; direccion: string | null; telefono: string | null };
   const cli = v.clientes as { nombre: string; documento: string | null } | null;
+  const docs = v.documentos_dian as unknown as { prefijo: string | null; numero: number; estado: string; cufe: string | null; qr_url: string | null; ambiente: string } | { prefijo: string | null; numero: number; estado: string; cufe: string | null; qr_url: string | null; ambiente: string }[] | null;
+  const doc = Array.isArray(docs) ? docs[0] : docs;
 
   return (
     <div className="mx-auto my-6 w-[80mm] bg-white p-4 font-mono text-[11px] leading-snug text-black print:my-0 print:p-0">
@@ -63,7 +65,15 @@ export default async function Recibo({ params }: PageProps<"/recibo/[id]">) {
       )}
       <div className="mt-2">Estado: {ESTADO_VENTA[v.estado]?.texto ?? v.estado}</div>
       <div className="mt-3 text-center">¡Gracias por tu compra!</div>
-      <div className="mt-1 text-center text-[9px]">Documento interno. La factura electrónica se envía a tu correo.</div>
+      {doc?.estado === "aceptado" && doc.cufe ? (
+        <div className="mt-2 break-all text-center text-[9px]">
+          <div className="font-bold">DOCUMENTO EQUIVALENTE POS ELECTRÓNICO {doc.prefijo ?? ""}{doc.numero}{doc.ambiente === "pruebas" ? " (PRUEBAS)" : ""}</div>
+          <div>CUDE: {doc.cufe}</div>
+          {doc.qr_url && <div>Consulta: {doc.qr_url}</div>}
+        </div>
+      ) : (
+        <div className="mt-1 text-center text-[9px]">Comprobante interno{doc ? ` · documento electrónico ${doc.prefijo ?? ""}${doc.numero} en trámite` : ""}.</div>
+      )}
       <div className="mt-4 flex justify-center"><BotonImprimir /></div>
     </div>
   );

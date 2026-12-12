@@ -165,3 +165,45 @@ export async function actualizarAccesoCliente(_: EstadoForm, form: FormData): Pr
     ? { ok: `Acceso actualizado. Entrega a ${d.nombre} su correo ${d.email} y esta contraseña temporal:`, clave }
     : { ok: `Acceso actualizado: ${d.nombre} entra con ${d.email}.` };
 }
+
+// ---------------- Facturación electrónica DIAN (por cliente) ----------------
+const opcional = z.string().trim().max(120).transform((v) => v || null);
+const entero = z.union([z.literal(""), z.coerce.number().int().positive()]).transform((v) => (v === "" ? null : v));
+const fecha = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).transform((v) => v || null);
+const esquemaDian = z.object({
+  empresa_id: z.string().uuid(),
+  activo: z.preprocess((v) => v === "on", z.boolean()),
+  envio_automatico: z.preprocess((v) => v === "on", z.boolean()),
+  ambiente: z.enum(["pruebas", "produccion"]),
+  api_url: z.string().trim().url("URL de la API no válida").refine((u) => u.startsWith("https://") || u.startsWith("http://localhost"), "La URL debe ser https"),
+  resolucion_numero: opcional,
+  prefijo: z.string().trim().max(10).transform((v) => v.toUpperCase() || null),
+  numero_desde: entero,
+  numero_hasta: entero,
+  siguiente_numero: entero,
+  vigente_desde: fecha,
+  vigente_hasta: fecha,
+  terminal: z.string().trim().min(1).max(30).default("CAJA-1"),
+  token: z.string().trim().max(4000),
+});
+
+export async function guardarConfigDian(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const r = esquemaDian.safeParse({ ...Object.fromEntries(form), activo: form.get("activo"), envio_automatico: form.get("envio_automatico") });
+  if (!r.success) return { error: r.error.issues[0]?.message };
+  const { token, ...cfg } = r.data;
+  if (cfg.activo && (!cfg.resolucion_numero || !cfg.siguiente_numero)) return { error: "Para activar, escribe la resolución y el siguiente número." };
+  const admin = crearClienteAdmin();
+  if (token) {
+    const { error } = await admin.from("credenciales_dian").upsert({ empresa_id: cfg.empresa_id, token, updated_at: new Date().toISOString() });
+    if (error) return { error: error.message };
+  } else if (cfg.activo) {
+    const { data } = await admin.from("credenciales_dian").select("empresa_id").eq("empresa_id", cfg.empresa_id).maybeSingle();
+    if (!data) return { error: "Pega la llave (token) de MATIAS para activar." };
+  }
+  const supabase = await crearClienteServidor(); // la política exige ser dueño de la plataforma
+  const { error } = await supabase.from("config_dian").upsert({ ...cfg, updated_at: new Date().toISOString() });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: cfg.activo ? `Facturación electrónica activa en modo ${cfg.ambiente}.` : "Configuración guardada (inactiva)." };
+}

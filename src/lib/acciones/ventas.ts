@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { emitirDocumentoVenta } from "@/lib/dian/emitir";
 import { z } from "zod";
 import { exigirSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -77,6 +79,8 @@ export async function registrarVenta(datos: DatosVenta): Promise<{ error?: strin
   revalidatePath("/vender");
   revalidatePath("/inventario");
   const v = data as { id: string; numero: string; cambio: number };
+  // Documento electrónico DIAN después de responder (no frena la caja)
+  if (d.tipo === "contado") after(() => emitirDocumentoVenta(v.id, { soloAutomatico: true }).then(() => undefined));
   return { id: v.id, numero: v.numero, cambio: v.cambio };
 }
 
@@ -119,6 +123,7 @@ export async function registrarAbono(_: EstadoForm, form: FormData): Promise<Est
   if (error) return { error: limpiar(error.message) };
   revalidatePath("/separe", "layout");
   const r = data as { saldo: number; completado: boolean; cambio: number };
+  if (r.completado) after(() => emitirDocumentoVenta(String(form.get("venta_id")), { soloAutomatico: true }).then(() => undefined));
   const cambio = r.cambio > 0 ? ` Cambio: $${r.cambio.toLocaleString("es-CO")}.` : "";
   return { ok: (r.completado ? "¡Separe pagado por completo! Ya puedes entregar la pieza." : `Abono registrado. Saldo: $${r.saldo.toLocaleString("es-CO")}.`) + cambio };
 }
@@ -137,4 +142,18 @@ export async function anularVenta(_: EstadoForm, form: FormData): Promise<Estado
   if (error) return { error: limpiar(error.message) };
   revalidatePath("/", "layout");
   return { ok: "Listo. Las piezas volvieron al inventario." };
+}
+
+// ---------- Documento electrónico DIAN ----------
+export async function emitirDocumento(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  const s = await exigirSesion();
+  if (!["superadmin", "admin", "contador"].includes(s.perfil.rol)) return { error: "No autorizado." };
+  const id = String(form.get("venta_id") ?? "");
+  const supabase = await crearClienteServidor();
+  // RLS: solo encuentra ventas de la empresa del usuario
+  const { data: v } = await supabase.from("ventas").select("id").eq("id", id).maybeSingle();
+  if (!v) return { error: "Venta no encontrada." };
+  const r = await emitirDocumentoVenta(id);
+  revalidatePath("/caja");
+  return r.estado === "aceptado" ? { ok: r.mensaje } : r.estado === "validando" ? { ok: r.mensaje } : { error: r.mensaje };
 }

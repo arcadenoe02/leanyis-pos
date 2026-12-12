@@ -10,13 +10,15 @@ import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearE
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
 import { esPlataformaAdmin } from "@/lib/sesion";
+import { enlaceWhatsApp } from "@/lib/formato";
+import { NOMBRE_PLATAFORMA } from "@/lib/marca";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Plataforma" };
 
 type Fila = {
-  id: string; nombre: string; slug: string;
+  id: string; nombre: string; slug: string; whatsapp: string | null; telefono: string | null;
   suscripciones: { plan_id: string; pagado_hasta: string; suspendida: boolean; nota_interna: string | null; precio_mensual_personalizado: number | null } | null;
 };
 
@@ -26,7 +28,7 @@ export default async function Plataforma() {
   if (!(await esPlataformaAdmin())) redirect("/inicio");
   const supabase = await crearClienteServidor();
   const [{ data: empresas }, { data: planes }, { data: pagos }, { data: configs }] = await Promise.all([
-    supabase.from("empresas").select("id, nombre, slug, es_demo, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
+    supabase.from("empresas").select("id, nombre, slug, es_demo, whatsapp, telefono, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
     supabase.from("planes").select("id, nombre, precio_mensual, precio_anual, max_sedes, max_usuarios, activo").order("orden"),
     supabase.from("pagos_suscripcion").select("monto, created_at").gte("created_at", haceDias(30)),
     supabase.from("config_dian").select("*"),
@@ -83,6 +85,12 @@ export default async function Plataforma() {
                 <Pildora tono={ESTADO_TEXTO[est].tono}>{ESTADO_TEXTO[est].texto}</Pildora>
               </TituloTarjeta>
               {sus?.nota_interna && <span className="text-xs text-muted">Nota: {sus.nota_interna}</span>}
+              {sus && ["por_vencer", "gracia", "solo_lectura"].includes(est) && (f.whatsapp || f.telefono) && (
+                <a href={enlaceWhatsApp(f.whatsapp || f.telefono, est === "por_vencer"
+                    ? `Hola, te escribimos de ${NOMBRE_PLATAFORMA}. La mensualidad de ${f.nombre} (${formatoCOP(precio(sus))}) vence el ${formatoFecha(sus.pagado_hasta)}. Puedes pagarla desde Ajustes > Mensualidad. ¡Gracias!`
+                    : `Hola, te escribimos de ${NOMBRE_PLATAFORMA}. La mensualidad de ${f.nombre} venció el ${formatoFecha(sus.pagado_hasta)}. Para evitar que el sistema quede en solo lectura, págala desde Ajustes > Mensualidad. ¡Gracias!`)}
+                  target="_blank" rel="noreferrer" className="bg-teal inline-flex h-10 self-start items-center rounded-full px-4 text-sm text-white no-underline">Recordar mensualidad por WhatsApp</a>
+              )}
               <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
                 <FormAccion accion={registrarPagoManual} boton="Registrar pago" className="rounded-2xl bg-chip p-4">
                   <input type="hidden" name="empresa_id" value={f.id} />

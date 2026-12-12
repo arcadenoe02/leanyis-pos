@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Intro, Pildora, Tarjeta, formatoCOP, formatoFecha, type Tono } from "@/components/ui";
-import { fechaEnDias, hoyBogota } from "@/lib/formato";
+import { enlaceWhatsApp, fechaEnDias, hoyBogota } from "@/lib/formato";
 import { exigirModulo } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ type Fila = {
 const FILTROS = [["activos", "Activos"], ["por_vencer", "Por vencer"], ["vencidos", "Vencidos"], ["por_entregar", "Por entregar"], ["todos", "Todos"]] as const;
 
 export default async function Separe({ searchParams }: PageProps<"/separe">) {
-  await exigirModulo("separe");
+  const sesion = await exigirModulo("separe");
   const { f = "activos" } = (await searchParams) as Record<string, string>;
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from("ventas")
@@ -35,6 +35,16 @@ export default async function Separe({ searchParams }: PageProps<"/separe">) {
   });
   const activos = filas.filter((x) => x.activo);
   const suma = (xs: typeof filas) => xs.reduce((a, x) => a + x.saldo, 0);
+  // Recordatorios de hoy: vencidos y los que vencen en 3 días, con mensaje listo para WhatsApp
+  const en3 = fechaEnDias(3);
+  const recordar = activos.filter((x) => x.clientes?.telefono && x.vence_el <= en3).slice(0, 12).map((x) => {
+    const nombre = x.clientes!.nombre.split(" ")[0];
+    const saldo = "$" + x.saldo.toLocaleString("es-CO");
+    const texto = x.vencido
+      ? `Hola ${nombre}, te escribimos de ${sesion.empresa.nombre}. Tu plan separe ${x.numero} venció y tiene un saldo de ${saldo}. ¿Te ayudamos a completarlo?`
+      : `Hola ${nombre}, te escribimos de ${sesion.empresa.nombre}. Tu plan separe ${x.numero} vence el ${formatoFecha(x.vence_el)} y el saldo es ${saldo}. ¡Tu joya te espera!`;
+    return { ...x, enlace: enlaceWhatsApp(x.clientes!.telefono, texto) };
+  });
   const visibles = filas.filter((x) =>
     f === "todos" ? true : f === "vencidos" ? x.vencido : f === "por_vencer" ? x.porVencer : f === "por_entregar" ? x.porEntregar : x.activo);
   const stats = [
@@ -55,6 +65,19 @@ export default async function Separe({ searchParams }: PageProps<"/separe">) {
           <Tarjeta key={x.l} delay={i * 0.06} className="gap-1"><span className="text-xs text-muted">{x.l}</span><span className="text-[28px] font-light">{formatoCOP(x.v)}</span><span className="text-xs text-muted">{x.n}</span></Tarjeta>
         ))}
       </div>
+      {recordar.length > 0 && (
+        <Tarjeta delay={0.12}>
+          <div className="flex flex-col gap-0.5"><span className="text-base font-medium">Recordatorios de hoy</span><span className="text-xs text-muted">Separes vencidos o que vencen en 3 días. Un toque abre WhatsApp con el mensaje listo.</span></div>
+          <div className="flex flex-wrap gap-2">
+            {recordar.map((x) => (
+              <a key={x.id} href={x.enlace} target="_blank" rel="noreferrer" className={`flex items-center gap-2 rounded-full border py-1.5 pl-3 pr-1.5 text-sm text-text no-underline ${x.vencido ? "border-bad-fg/40" : "border-borde"}`}>
+                {x.clientes!.nombre.split(" ")[0]} · {x.numero}
+                <span className="bg-teal rounded-full px-2.5 py-1 text-xs text-white">Recordar</span>
+              </a>
+            ))}
+          </div>
+        </Tarjeta>
+      )}
       <Tarjeta delay={0.15}>
         <div className="ns flex gap-2 overflow-x-auto">
           {FILTROS.map(([k, n]) => (

@@ -43,7 +43,7 @@ export default async function Pieza({ params }: PageProps<"/t/[slug]/[codigo]">)
         </div>
         <section className="animate-bi flex flex-col gap-4 rounded-[32px] border border-borde bg-card p-[clamp(20px,3vw,36px)] shadow-suave" style={{ animationDelay: ".08s" }}>
           <h1 className="m-0 text-[clamp(26px,3.4vw,40px)] font-light leading-tight tracking-[-0.01em]">{p.nombre}</h1>
-          {t.mostrarPrecios ? <span className="texto-oro text-[32px] font-light">{cop(p.precio)}</span> : <span className="text-muted">Precio por WhatsApp</span>}
+          {t.mostrarPrecios ? <span className="text-[32px] font-light">{cop(p.precio)}</span> : <span className="text-muted">Precio por WhatsApp</span>}
           {p.descripcion && <p className="m-0 text-[15px] leading-relaxed text-muted">{p.descripcion}</p>}
           <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             {filas.filter(([, v]) => v).map(([k, v]) => (

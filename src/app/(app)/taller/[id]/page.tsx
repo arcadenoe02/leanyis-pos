@@ -49,7 +49,7 @@ export default async function DetalleOrden({ params }: PageProps<"/taller/[id]">
             <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs">{atrasada ? "Atrasada" : ESTADO_TALLER[o.estado].texto}</span>
           </span>
           <span className="text-sm">{o.trabajo}</span>
-          <span className="texto-oro text-[34px] font-light">{formatoCOP(saldo)}<span className="text-sm text-inv-muted"> de saldo</span></span>
+          <span className="text-[34px] font-light">{formatoCOP(saldo)}<span className="text-sm text-inv-muted"> de saldo</span></span>
           <span className="text-xs text-inv-muted">
             Valor {formatoCOP(o.precio)} · pagado {formatoCOP(pagado)}{o.peso_gramos ? ` · ${String(o.peso_gramos).replace(".", ",")} g` : ""}
             {o.fecha_promesa ? ` · entrega ${formatoFecha(o.fecha_promesa)}` : ""}

@@ -264,7 +264,7 @@ export function SelectorCliente({ cliente, setCliente, requerido }: { cliente: C
     return (
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-chip px-4 py-2.5 text-sm">
         <span className="flex flex-col"><span className="font-medium">{cliente.nombre}</span><span className="text-xs text-muted">{[cliente.documento, cliente.telefono].filter(Boolean).join(" · ") || "Sin datos de contacto"}</span>
-          {!!cliente.puntos && <span className="texto-oro text-xs font-medium">{cliente.puntos.toLocaleString("es-CO")} puntos para canjear</span>}</span>
+          {!!cliente.puntos && <span className="text-xs font-medium">{cliente.puntos.toLocaleString("es-CO")} puntos para canjear</span>}</span>
         <button type="button" onClick={() => setCliente(null)} className="border-0 bg-transparent text-xs text-muted">Cambiar</button>
       </div>
     );

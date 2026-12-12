@@ -53,7 +53,7 @@ export default async function Clientes({ searchParams }: PageProps<"/clientes">)
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
         <section className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5">
           <span className="text-xs text-inv-muted">Clientes registrados</span>
-          <span className="texto-oro text-[28px] font-light">{(total ?? 0).toLocaleString("es-CO")}</span>
+          <span className="text-[28px] font-light">{(total ?? 0).toLocaleString("es-CO")}</span>
           <span className="text-xs text-inv-muted">{nEsm} Esmeralda · {nOro} Oro</span>
         </section>
         <Tarjeta delay={0.06} className="gap-1">

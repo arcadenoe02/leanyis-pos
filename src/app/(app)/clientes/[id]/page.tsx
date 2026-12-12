@@ -44,7 +44,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
             <span className="flex flex-col"><span className="text-lg font-medium">{c.nombre}</span><span className="text-xs text-inv-muted">{[c.tipo_documento + " " + (c.documento ?? "—"), c.telefono].filter(Boolean).join(" · ")}</span></span>
             <span className="anillo-oro rounded-full px-3 py-1 text-xs">Nivel {nivel.nombre}</span>
           </span>
-          <span className="texto-oro text-[34px] font-light">{c.puntos.toLocaleString("es-CO")}<span className="text-sm text-inv-muted"> puntos · {formatoCOP(valor)}</span></span>
+          <span className="text-[34px] font-light">{c.puntos.toLocaleString("es-CO")}<span className="text-sm text-inv-muted"> puntos · {formatoCOP(valor)}</span></span>
           {meta ? (
             <>
               <div className="h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avance al siguiente nivel">

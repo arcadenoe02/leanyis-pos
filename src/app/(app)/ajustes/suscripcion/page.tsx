@@ -40,7 +40,7 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
               </span>
               <span className="inline-flex h-6 items-center rounded-full bg-white/15 px-2.5 text-xs font-medium text-inv-text dark:bg-black/10">{ESTADO_TEXTO[sus.estado].texto}</span>
             </div>
-            <span className="text-[34px] font-light tracking-[-0.02em]"><span className="texto-oro">{formatoCOP(sus.precio_mensual)}</span><span className="text-sm text-inv-muted"> / mes</span></span>
+            <span className="text-[34px] font-light tracking-[-0.02em]">{formatoCOP(sus.precio_mensual)}<span className="text-sm text-inv-muted"> / mes</span></span>
             <span className="text-sm text-inv-muted">
               Pagada hasta el {formatoFecha(sus.pagado_hasta)}
               {sus.dias_restantes >= 0 ? ` · faltan ${sus.dias_restantes} días` : ` · venció hace ${-sus.dias_restantes} días`}

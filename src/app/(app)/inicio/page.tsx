@@ -19,13 +19,19 @@ export default async function Inicio() {
   const sesion = await exigirSesion();
   const supabase = await crearClienteServidor();
   const desde = `${hoyBogota()}T00:00:00-05:00`;
-  const [{ data: sedes }, { data: equipo }, { data: ventasHoy }, { data: separes }, { data: metal }] = await Promise.all([
+  const [{ data: sedes }, { data: equipo }, { data: ventasHoy }, { data: separes }, { data: metal }, { count: pedidosNuevos }, { data: taller }, { data: cumple }] = await Promise.all([
     supabase.from("sedes").select("id, nombre, ciudad, activa").order("created_at"),
     supabase.from("perfiles").select("id, rol, sede_id, activo"),
     supabase.from("ventas").select("total, tipo, estado, sede_id").gte("created_at", desde).neq("estado", "anulada"),
     supabase.from("ventas").select("id, vence_el").eq("estado", "separe_activo").lte("vence_el", fechaEnDias(7)),
     supabase.from("precios_metal").select("clave, nombre, precio_gramo").order("orden"),
+    supabase.from("pedidos_tienda").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
+    supabase.from("ordenes_taller").select("estado, fecha_promesa").in("estado", ["recibida", "en_proceso", "lista"]),
+    supabase.from("clientes").select("fecha_nacimiento").not("fecha_nacimiento", "is", null).limit(5000),
   ]);
+  const cumpleHoy = (cumple ?? []).filter((c) => (c.fecha_nacimiento as string).slice(5) === hoyBogota().slice(5)).length;
+  const tallerListas = (taller ?? []).filter((o) => o.estado === "lista").length;
+  const tallerAtrasadas = (taller ?? []).filter((o) => o.estado !== "lista" && o.fecha_promesa && o.fecha_promesa < hoyBogota()).length;
   const contadoHoy = (ventasHoy ?? []).filter((v) => v.tipo === "contado");
   const vendidoHoy = contadoHoy.reduce((a, v) => a + v.total, 0);
   const hoy = hoyBogota();
@@ -94,6 +100,12 @@ export default async function Inicio() {
           <TituloTarjeta titulo="Pendientes" sub="Lo que necesita atención" />
           <Link href="/separe?f=vencidos" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Separes vencidos</span><Pildora tono={vencidos ? "bad" : "ok"}>{vencidos}</Pildora></Link>
           <Link href="/separe?f=por_vencer" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Separes que vencen esta semana</span><Pildora tono={porVencer ? "warn" : "ok"}>{porVencer}</Pildora></Link>
+          {sesion.perfil.rol !== "contador" && (<>
+            <Link href="/tienda" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Pedidos nuevos de la tienda</span><Pildora tono={pedidosNuevos ? "warn" : "ok"}>{pedidosNuevos ?? 0}</Pildora></Link>
+            <Link href="/taller?f=listas" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Trabajos de taller listos para avisar</span><Pildora tono={tallerListas ? "warn" : "ok"}>{tallerListas}</Pildora></Link>
+            <Link href="/taller?f=atrasadas" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Trabajos de taller atrasados</span><Pildora tono={tallerAtrasadas ? "bad" : "ok"}>{tallerAtrasadas}</Pildora></Link>
+            <Link href="/clientes" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Clientes de cumpleaños hoy</span><Pildora tono={cumpleHoy ? "warn" : "ok"}>{cumpleHoy}</Pildora></Link>
+          </>)}
           <TituloTarjeta titulo="Metal hoy" sub="Precio por gramo" />
           {(metal ?? []).map((m) => <div key={m.clave} className="flex justify-between border-t border-line py-2 text-sm"><span>{m.nombre}</span><span className="font-medium">{formatoCOP(m.precio_gramo)}/g</span></div>)}
         </Tarjeta>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormAccion } from "@/components/form-accion";
 import { FormProducto, type ProductoForm } from "@/components/inventario/form-producto";
+import { FotosPieza } from "@/components/tienda/fotos-pieza";
 import { Boton, Campo, Mensaje, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { alternarProducto, moverInventario } from "@/lib/acciones/inventario";
 import { MATERIALES, type Material } from "@/lib/formato";
@@ -86,7 +87,11 @@ export default async function Pieza({ params, searchParams }: PageProps<"/invent
         </Tarjeta>
       </div>
 
-      {puedeEditar && (
+      {puedeEditar && (<>
+        <Tarjeta delay={0.12}>
+          <TituloTarjeta titulo="Fotos" sub="Para la tienda en línea" />
+          <FotosPieza productoId={p.id} iniciales={(p.fotos ?? []) as string[]} publicada={p.publicado_tienda} editable={puedeEditar && s.puedeEscribir} />
+        </Tarjeta>
         <Tarjeta delay={0.14}>
           <TituloTarjeta titulo="Datos de la pieza">
             <form action={alternarProducto.bind(null, p.id, !p.activo)}>
@@ -95,6 +100,7 @@ export default async function Pieza({ params, searchParams }: PageProps<"/invent
           </TituloTarjeta>
           <FormProducto p={p as ProductoForm} sedes={sedes ?? []} metales={metales ?? []} deshabilitado={!s.puedeEscribir} />
         </Tarjeta>
+      </>
       )}
 
       <Tarjeta delay={0.2}>

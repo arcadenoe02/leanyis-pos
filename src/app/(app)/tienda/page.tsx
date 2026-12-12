@@ -46,7 +46,7 @@ export default async function Tienda({ searchParams }: PageProps<"/tienda">) {
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
         <section className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5">
           <span className="text-xs text-inv-muted">Pedidos por atender</span>
-          <span className="texto-oro text-[28px] font-light">{abiertos.length}</span>
+          <span className="text-[28px] font-light">{abiertos.length}</span>
           <span className="text-xs text-inv-muted">{formatoCOP(abiertos.reduce((a, p) => a + p.total, 0))} en piezas</span>
         </section>
         <Tarjeta delay={0.06} className="gap-1">

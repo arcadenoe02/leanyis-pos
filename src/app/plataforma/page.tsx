@@ -66,7 +66,7 @@ export default async function Plataforma() {
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
           <section className="inv animate-bi flex flex-col gap-2 rounded-3xl p-5">
             <span className="text-base font-medium">Ingreso mensual recurrente</span>
-            <span className="texto-oro text-[34px] font-light">{formatoCOP(mrr)}</span>
+            <span className="text-[34px] font-light">{formatoCOP(mrr)}</span>
           </section>
           <Tarjeta delay={0.06}><TituloTarjeta titulo="Cobrado en 30 días" /><span className="text-[34px] font-light">{formatoCOP(cobrado30)}</span></Tarjeta>
           <Tarjeta delay={0.12}><TituloTarjeta titulo="Clientes" /><span className="text-[34px] font-light">{filas.length}</span></Tarjeta>

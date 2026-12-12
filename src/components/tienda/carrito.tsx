@@ -113,7 +113,7 @@ export function PanelCarrito({ slug, sedes, whatsapp, mostrarPrecios, envios }: 
                 </span>
               </div>
             ))}
-            {mostrarPrecios && <div className="flex justify-between text-lg"><span>Total</span><span className="texto-oro font-medium">{cop(total)}</span></div>}
+            {mostrarPrecios && <div className="flex justify-between text-lg"><span>Total</span><span className="font-medium">{cop(total)}</span></div>}
             <div className="flex flex-col gap-2.5">
               <input className={campo} placeholder="Nombre completo" value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} aria-label="Nombre" />
               <input className={campo} placeholder="Celular (WhatsApp)" inputMode="tel" value={d.telefono} onChange={(e) => setD({ ...d, telefono: e.target.value })} aria-label="Celular" />

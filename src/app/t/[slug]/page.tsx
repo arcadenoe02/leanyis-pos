@@ -23,7 +23,7 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/t/[
       <section className="inv animate-bi relative flex flex-col gap-3 overflow-hidden rounded-[32px] px-[clamp(20px,4vw,48px)] py-[clamp(28px,5vw,56px)]">
         <span className="text-xs uppercase tracking-[0.2em] text-inv-muted">Catálogo en línea</span>
         <h1 className="m-0 max-w-[720px] text-[clamp(30px,5vw,54px)] font-light leading-[1.05] tracking-[-0.02em]">
-          {t.mensaje ?? <>Joyas que se quedan <span className="texto-oro">para siempre</span></>}
+          {t.mensaje ?? <>Joyas que se quedan para siempre</>}
         </h1>
         <p className="m-0 max-w-[560px] text-sm text-inv-muted">Elige tus piezas, envía el pedido y te asesoramos por WhatsApp para el pago y la entrega.</p>
       </section>
@@ -51,7 +51,7 @@ export default async function Catalogo({ params, searchParams }: PageProps<"/t/[
               <Link href={`/t/${slug}/${p.codigo.toLowerCase()}`} className="text-[15px] font-medium text-text no-underline">{p.nombre}</Link>
               <span className="text-xs text-muted">{detallePieza(p)}</span>
               <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                {t.mostrarPrecios ? <span className="texto-oro text-lg font-medium">{cop(p.precio)}</span> : <span className="text-sm text-muted">Precio por WhatsApp</span>}
+                {t.mostrarPrecios ? <span className="text-lg font-medium">{cop(p.precio)}</span> : <span className="text-sm text-muted">Precio por WhatsApp</span>}
                 <BotonAgregar className="h-9 px-4 text-xs" pieza={{ id: p.id, codigo: p.codigo, nombre: p.nombre, precio: p.precio, foto: p.fotos[0] ?? null, disponible: p.disponible }} />
               </div>
             </div>

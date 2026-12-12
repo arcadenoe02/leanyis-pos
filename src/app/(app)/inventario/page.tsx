@@ -50,7 +50,7 @@ export default async function Inventario({ searchParams }: PageProps<"/inventari
       </Intro>
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-        <section className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5"><span className="text-xs text-inv-muted">Valor en vitrina</span><span className="texto-oro text-[28px] font-light">{formatoCOP(valor)}</span></section>
+        <section className="inv animate-bi flex flex-col gap-1 rounded-3xl p-5"><span className="text-xs text-inv-muted">Valor en vitrina</span><span className="text-[28px] font-light">{formatoCOP(valor)}</span></section>
         <Tarjeta delay={0.06} className="gap-1"><span className="text-xs text-muted">Referencias</span><span className="text-[28px] font-light">{filas.length}</span></Tarjeta>
         <Tarjeta delay={0.12} className="gap-1"><span className="text-xs text-muted">Unidades</span><span className="text-[28px] font-light">{filas.reduce((a, f) => a + total(f), 0)}</span></Tarjeta>
         <Tarjeta delay={0.18} className="gap-1"><span className="text-xs text-muted">Stock bajo</span><span className="text-[28px] font-light">{bajos}</span></Tarjeta>

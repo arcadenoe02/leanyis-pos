@@ -2,17 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { quitarFoto, subirFoto } from "@/lib/acciones/tienda";
-
-/** Reduce la foto en el navegador (máx. 1600 px, WebP) para que suba rápido y pese poco. */
-async function reducir(archivo: File): Promise<Blob> {
-  const bmp = await createImageBitmap(archivo);
-  const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const lienzo = document.createElement("canvas");
-  lienzo.width = Math.round(bmp.width * escala);
-  lienzo.height = Math.round(bmp.height * escala);
-  lienzo.getContext("2d")!.drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
-  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error("No se pudo procesar la foto"))), "image/webp", 0.86));
-}
+import { reducirImagen } from "@/lib/imagen";
 
 export function FotosPieza({ productoId, iniciales, publicada, editable }: { productoId: string; iniciales: string[]; publicada: boolean; editable: boolean }) {
   const [fotos, setFotos] = useState(iniciales);
@@ -26,10 +16,10 @@ export function FotosPieza({ productoId, iniciales, publicada, editable }: { pro
       setError(null);
       for (const a of Array.from(lista).slice(0, 6 - fotos.length)) {
         try {
-          const blob = await reducir(a);
+          const archivo = await reducirImagen(a);
           const fd = new FormData();
           fd.set("producto_id", productoId);
-          fd.set("foto", new File([blob], "foto.webp", { type: "image/webp" }));
+          fd.set("foto", archivo);
           const r = await subirFoto(fd);
           if (r.error) { setError(r.error); break; }
           setFotos(r.fotos!);

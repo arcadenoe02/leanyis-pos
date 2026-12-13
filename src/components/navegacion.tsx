@@ -12,11 +12,14 @@ const activo = (ruta: string, m: Pick<Modulo, "ruta">) => ruta === m.ruta || rut
 export function Rail({ modulos }: { modulos: Pick<Modulo, "id" | "ruta" | "etiqueta" | "icono">[] }) {
   const ruta = usePathname();
   if (!modulos.length) return null;
+  const i = modulos.findIndex((m) => activo(ruta, m));
   return (
     <nav
       aria-label="Gestión"
-      className="vidrio relative z-[6] mx-auto mt-3.5 flex w-max gap-1.5 rounded-[30px] border border-borde bg-rail p-1.5 min-[861px]:fixed min-[861px]:left-5 min-[861px]:top-1/2 min-[861px]:mt-0 min-[861px]:-translate-y-1/2 min-[861px]:flex-col"
+      className="riel vidrio relative z-[6] mx-auto mt-3.5 flex w-max gap-1.5 rounded-[30px] border border-borde bg-rail p-1.5 min-[861px]:fixed min-[861px]:left-5 min-[861px]:top-1/2 min-[861px]:mt-0 min-[861px]:-translate-y-1/2 min-[861px]:flex-col"
     >
+      {/* Gema dorada que se desliza hasta la sección activa */}
+      {i >= 0 && <span aria-hidden="true" className="riel-oro" style={{ "--i": i } as React.CSSProperties} />}
       {modulos.map((m) => {
         const a = activo(ruta, m);
         return (
@@ -25,7 +28,7 @@ export function Rail({ modulos }: { modulos: Pick<Modulo, "id" | "ruta" | "etiqu
             href={m.ruta}
             aria-label={m.etiqueta}
             aria-current={a ? "page" : undefined}
-            className={`group relative flex size-11 items-center justify-center rounded-full transition-colors ${a ? "bg-surface text-text shadow-[0_0_0_1px_var(--oro-linea),0_6px_16px_rgba(0,0,0,.15)]" : "text-rail-fg hover:bg-white/10"}`}
+            className={`riel-item group relative z-[1] flex size-11 items-center justify-center rounded-full transition-colors duration-300 ${a ? "text-[#3b2a06]" : "text-rail-fg hover:bg-white/10"}`}
           >
             <Icono d={m.icono} size={18} />
             <span aria-hidden="true"

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { enviarCodigo, ingresarConApp, iniciarSesion, olvidarReciente, verificarCodigo } from "@/lib/acciones/auth";
 import { CARGO, Carne, estilosCarne } from "@/components/carne/carne";
 import { Boton, Campo } from "@/components/ui";
+import { MonogramaEmpresa } from "@/components/logo";
+import { NOMBRE_PLATAFORMA } from "@/lib/marca";
 import css from "./login.module.css";
 
 type Rol = "superadmin" | "admin" | "asesor" | "contador";
@@ -53,12 +55,12 @@ function Marcar() {
 
 export type PersonaReciente = { i: number; nombre: string; rol: Rol; sede: string | null; foto: string | null; empresa: { nombre: string; slug: string } | null; correo: string };
 
-export function FormLogin({ recientes }: { recientes: PersonaReciente[] }) {
+export function FormLogin({ recientes, empresa }: { recientes: PersonaReciente[]; empresa: { nombre: string; slug: string } | null }) {
   const [rol, setRol] = useState<Rol | "mideas" | null>(null);
   const [recordado, setRecordado] = useState<number | null>(null);
   const [, quitando] = useTransition();
   const router = useRouter();
-  const empresaEquipo = recientes[0]?.empresa ?? null;
+  const empresaEquipo = recientes[0]?.empresa ?? empresa;
   const persona = recientes.find((p) => p.i === recordado) ?? null;
   const [metodo, setMetodo] = useState<"correo" | "app" | "clave">("correo");
   const [email, setEmail] = useState("");
@@ -142,8 +144,11 @@ export function FormLogin({ recientes }: { recientes: PersonaReciente[] }) {
     );
   }
 
+  const marca = persona?.empresa ?? empresaEquipo;
   return (
-    <div className="flex flex-col gap-5">
+    <div className={css.paso}>
+    <Escena empresa={marca} />
+    <div className={`${css.formulario} flex flex-col gap-5`}>
       <div className="flex items-center gap-3">
         <button type="button" onClick={volver} aria-label="Volver a las tarjetas" className="flex size-10 flex-none items-center justify-center rounded-full border-0 bg-icon-btn text-text">
           <SVG d="M19 12H5M11 6l-6 6 6 6" size={18} />
@@ -234,5 +239,27 @@ export function FormLogin({ recientes }: { recientes: PersonaReciente[] }) {
         </button>
       )}
     </div>
+    </div>
+  );
+}
+
+/** Lado izquierdo del ingreso: el logo de la joyería con halo, destellos y brillo. */
+function Escena({ empresa }: { empresa: { nombre: string; slug: string } | null }) {
+  const nombre = empresa?.nombre ?? NOMBRE_PLATAFORMA;
+  return (
+    <aside className={css.escena} aria-hidden>
+      <span className={css.aurora} />
+      <span className={css.rejilla} />
+      {Array.from({ length: 9 }, (_, i) => <span key={i} className={css.destello} style={{ ["--i" as string]: i }} />)}
+      <span className={css.logo}>
+        <span className={css.halo} />
+        <span className={css.orbita}><span /></span>
+        <MonogramaEmpresa empresa={empresa} size={132} />
+      </span>
+      <span className={css.marca}>
+        <strong>{nombre}</strong>
+        <small>{empresa ? "Bienvenida a tu joyería" : "Sistema para joyerías"}</small>
+      </span>
+    </aside>
   );
 }

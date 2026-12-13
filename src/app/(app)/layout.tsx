@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BannerSuscripcion } from "@/components/banner-suscripcion";
 import { BarraPlan } from "@/components/plan/barra-plan";
@@ -26,6 +27,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     if (await esPlataformaAdmin()) redirect("/plataforma");
     redirect("/salir?e=perfil");
   }
+  if (sesion.equipo.estado === "sin_llave") redirect("/api/equipo");
+  if (sesion.equipo.estado !== "ok") redirect("/acceso");
   const rol = sesion.perfil.rol;
   const mods = modulosDe(rol);
   const dock = mods.filter((m) => m.lugar === "dock").map(({ id, ruta, etiqueta }) => ({ id, ruta, etiqueta: id === "equipo" && rol === "asesor" ? "Mi turno" : etiqueta }));
@@ -39,6 +42,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         acciones={
           <>
             <Lampara />
+            <Link href="/seguridad" aria-label="Seguridad y app autenticadora" title="Seguridad"
+              className="flex size-10 items-center justify-center rounded-full bg-icon-btn text-text no-underline">
+              <Icono d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9.5 12l1.8 1.8L15 10" size={17} />
+            </Link>
             <form action={cerrarSesion}>
               <button
                 type="submit"

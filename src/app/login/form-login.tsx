@@ -1,27 +1,200 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { enviarCodigo, ingresarConApp, iniciarSesion, verificarCodigo } from "@/lib/acciones/auth";
 import { Boton, Campo } from "@/components/ui";
-import { iniciarSesion } from "@/lib/acciones/auth";
+import css from "./login.module.css";
+
+type Rol = "superadmin" | "admin" | "asesor" | "contador";
+const TARJETAS: { rol: Rol; titulo: string; texto: string; icono: string }[] = [
+  { rol: "superadmin", titulo: "Superadministrador(a)", texto: "Dueña del negocio: todo el sistema, sedes y mensualidad.", icono: "M3 8l4 4 5-7 5 7 4-4-2 11H5zM5 19h14" },
+  { rol: "admin", titulo: "Administrador(a)", texto: "Maneja su sede: equipo, inventario y caja.", icono: "M4 7h16v13H4zM9 7V4h6v3M4 12h16M11 12v2h2v-2" },
+  { rol: "asesor", titulo: "Asesor(a) de venta", texto: "Vende, separa y atiende a los clientes.", icono: "M6 3h12l3 6-9 12L3 9zM3 9h18M9 3l3 6 3-6M12 21 9 9M12 21l3-12" },
+  { rol: "contador", titulo: "Contador(a)", texto: "Reportes, facturación y nómina.", icono: "M6 3h12v18H6zM9 7h6M9 11h.01M12 11h.01M15 11h.01M9 15h.01M12 15h.01M15 15h.01M9 18h6" },
+];
+const SVG = ({ d, size = 22 }: { d: string; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d} />
+  </svg>
+);
+
+/** Seis casillas para el código (un solo campo debajo, compatible con autocompletar del celular). */
+function CodigoSeis({ autoFocus }: { autoFocus?: boolean }) {
+  const [v, setV] = useState("");
+  return (
+    <label className={css.codigo}>
+      <span className="sr-only">Código de 6 dígitos</span>
+      <input
+        name="codigo" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus={autoFocus}
+        aria-label="Código de 6 dígitos"
+      />
+      {Array.from({ length: 6 }, (_, i) => (
+        <span key={i} className={`${css.casilla} ${i === v.length ? css.actual : ""} ${v[i] ? css.llena : ""}`} aria-hidden>{v[i] ?? ""}</span>
+      ))}
+    </label>
+  );
+}
+
+function Error({ texto }: { texto?: string }) {
+  return texto ? <p role="alert" className="m-0 rounded-2xl bg-bad-bg px-4 py-2.5 text-sm text-bad-fg">{texto}</p> : null;
+}
+
+function Marcar() {
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted">
+      <input type="checkbox" name="marcar" defaultChecked className="size-4 accent-[var(--teal)]" />
+      Registrar mi hora de llegada
+    </label>
+  );
+}
 
 export function FormLogin() {
-  const [estado, accion, enviando] = useActionState(iniciarSesion, undefined);
+  const [rol, setRol] = useState<Rol | "mideas" | null>(null);
+  const [metodo, setMetodo] = useState<"correo" | "app" | "clave">("correo");
+  const [email, setEmail] = useState("");
+  const [envio, enviar, enviando] = useActionState(enviarCodigo, undefined);
+  const [codigo, verificar, verificando] = useActionState(verificarCodigo, undefined);
+  const [app, entrarApp, entrandoApp] = useActionState(ingresarConApp, undefined);
+  const [clave, entrarClave, entrandoClave] = useActionState(iniciarSesion, undefined);
+  const [espera, setEspera] = useState(0);
+  const [codigoEnviado, setCodigoEnviado] = useState<string | null>(null);
+  const ultimoEnvio = useRef<typeof envio>(undefined);
+
+  // Cuando llega la respuesta del envío, pasa al paso del código y arranca la cuenta regresiva.
+  useEffect(() => {
+    if (envio === ultimoEnvio.current) return;
+    ultimoEnvio.current = envio;
+    if (!envio?.ok) return;
+    const id = setTimeout(() => { setCodigoEnviado(envio.ok!); setEspera(60); }, 0);
+    return () => clearTimeout(id);
+  }, [envio]);
+  useEffect(() => {
+    if (espera <= 0) return;
+    const id = setTimeout(() => setEspera((e) => e - 1), 1000);
+    return () => clearTimeout(id);
+  }, [espera]);
+
+  const tarjeta = TARJETAS.find((t) => t.rol === rol);
+  const rolForm = rol && rol !== "mideas" ? rol : "";
+  const volver = () => { setRol(null); setMetodo("correo"); setCodigoEnviado(null); };
+
+  if (!rol) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1 text-center">
+          <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">¿Quién eres?</h2>
+          <p className="m-0 text-sm text-muted">Elige tu tarjeta para ingresar.</p>
+        </div>
+        <div className={css.tarjetas}>
+          {TARJETAS.map((t, i) => (
+            <button key={t.rol} type="button" className={css.tarjeta} style={{ animationDelay: `${0.06 * i + 0.1}s` }} onClick={() => setRol(t.rol)}>
+              <span className={css.gema}><SVG d={t.icono} /></span>
+              <span className="flex flex-col gap-1 text-left">
+                <span className="text-xs uppercase tracking-[0.12em] text-muted">Soy</span>
+                <span className="text-[17px] font-medium leading-tight">{t.titulo}</span>
+                <span className="text-[13px] text-muted">{t.texto}</span>
+              </span>
+              <span className={css.flecha} aria-hidden><SVG d="M5 12h14M13 6l6 6-6 6" size={18} /></span>
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => { setRol("mideas"); setMetodo("clave"); }} className="self-center border-0 bg-transparent text-xs text-muted underline-offset-4 hover:text-text hover:underline">
+          Soy de M-Ideas
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <form action={accion} className="flex flex-col gap-4">
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        <Campo etiqueta="Correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com"
-          icono="M4 6h16v12H4zM4 7l8 6 8-6" />
-        <Campo etiqueta="Contraseña" name="password" type="password" autoComplete="current-password" required placeholder="••••••••"
-          icono="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={volver} aria-label="Volver a las tarjetas" className="flex size-10 flex-none items-center justify-center rounded-full border-0 bg-icon-btn text-text">
+          <SVG d="M19 12H5M11 6l-6 6 6 6" size={18} />
+        </button>
+        {tarjeta ? (
+          <span className="flex items-center gap-3">
+            <span className={`${css.gema} ${css.gemaChica}`}><SVG d={tarjeta.icono} size={18} /></span>
+            <span className="flex flex-col">
+              <span className="text-xs text-muted">Ingresar como</span>
+              <span className="font-medium">{tarjeta.titulo}</span>
+            </span>
+          </span>
+        ) : (
+          <span className="font-medium">Panel de M-Ideas</span>
+        )}
       </div>
-      {estado?.error && <p role="alert" className="m-0 text-sm text-bad-fg">{estado.error}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" name="marcar" defaultChecked className="size-4 accent-[var(--teal)]" />
-          Registrar mi hora de llegada
-        </label>
-        <Boton type="submit" disabled={enviando}>{enviando ? "Ingresando…" : "Ingresar"}</Boton>
-      </div>
-    </form>
+
+      {rol !== "mideas" && (
+        <div className={css.metodos} role="tablist" aria-label="Cómo quieres ingresar">
+          {([["correo", "Código al correo"], ["app", "App autenticadora"]] as const).map(([m, t]) => (
+            <button key={m} type="button" role="tab" aria-selected={metodo === m} className={metodo === m ? css.metodoActivo : ""} onClick={() => { setMetodo(m); setCodigoEnviado(null); }}>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {metodo === "correo" && !codigoEnviado && (
+        <form action={enviar} className="flex flex-col gap-4">
+          <input type="hidden" name="rol" value={rolForm} />
+          <Campo etiqueta="Tu correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com" autoFocus
+            value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+          <Error texto={envio?.error} />
+          <Boton type="submit" disabled={enviando}>{enviando ? "Enviando…" : "Enviarme el código"}</Boton>
+          <p className="m-0 text-center text-xs text-muted">Te llega un código de 6 dígitos que vence en 10 minutos.</p>
+        </form>
+      )}
+
+      {metodo === "correo" && codigoEnviado && (
+        <form action={verificar} className="flex flex-col gap-4">
+          <input type="hidden" name="rol" value={rolForm} />
+          <input type="hidden" name="email" value={codigoEnviado} />
+          <p className="m-0 text-center text-sm text-muted">Escribe el código que enviamos a <strong className="font-medium text-text">{codigoEnviado}</strong>.</p>
+          <CodigoSeis autoFocus />
+          <Error texto={codigo?.error} />
+          <Marcar />
+          <Boton type="submit" disabled={verificando}>{verificando ? "Verificando…" : "Ingresar"}</Boton>
+          <div className="flex justify-between text-xs text-muted">
+            <button type="button" className="border-0 bg-transparent p-0 text-muted hover:text-text" onClick={() => setCodigoEnviado(null)}>Cambiar correo</button>
+            {espera > 0 ? <span>Reenviar en {espera} s</span> : (
+              <button type="submit" formAction={enviar} formNoValidate className="border-0 bg-transparent p-0 text-teal-ink hover:underline">Reenviar código</button>
+            )}
+          </div>
+        </form>
+      )}
+
+      {metodo === "app" && (
+        <form action={entrarApp} className="flex flex-col gap-4">
+          <input type="hidden" name="rol" value={rolForm} />
+          <Campo etiqueta="Tu correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com"
+            value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+          <p className="m-0 text-sm text-muted">Abre Google Authenticator o Microsoft Authenticator y escribe el código de M-Ideas.</p>
+          <CodigoSeis />
+          <Error texto={app?.error} />
+          <Marcar />
+          <Boton type="submit" disabled={entrandoApp}>{entrandoApp ? "Verificando…" : "Ingresar"}</Boton>
+          <p className="m-0 text-center text-xs text-muted">¿Aún no la tienes? Entra con el código al correo y actívala en Seguridad.</p>
+        </form>
+      )}
+
+      {metodo === "clave" && (
+        <form action={entrarClave} className="flex flex-col gap-4">
+          <input type="hidden" name="rol" value={rolForm} />
+          <Campo etiqueta="Correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com"
+            value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+          <Campo etiqueta="Contraseña" name="password" type="password" autoComplete="current-password" required placeholder="••••••••" icono="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
+          <Error texto={clave?.error} />
+          {rol !== "mideas" && <Marcar />}
+          <Boton type="submit" disabled={entrandoClave}>{entrandoClave ? "Ingresando…" : "Ingresar"}</Boton>
+        </form>
+      )}
+
+      {rol !== "mideas" && metodo !== "clave" && (
+        <button type="button" onClick={() => setMetodo("clave")} className="self-center border-0 bg-transparent text-xs text-muted hover:text-text">
+          Usar contraseña
+        </button>
+      )}
+    </div>
   );
 }

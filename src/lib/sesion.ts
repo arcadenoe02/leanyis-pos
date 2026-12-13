@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { hashLlave, llaveEquipo, navegadorActual } from "@/lib/equipo";
 import { ESTADOS_ESCRITURA, puedeVer, type EstadoSuscripcion, type Rol } from "@/lib/permisos";
 
 export type Suscripcion = {
@@ -26,6 +27,8 @@ export type Sesion = {
   suscripcion: Suscripcion | null;
   puedeEscribir: boolean;
   esPlataforma: boolean;
+  /** Estado de este equipo: ok | pendiente | revocado | fuera_de_horario | sin_llave */
+  equipo: { estado: string; codigo: string | null; id: string | null };
 };
 
 /** Datos de la sesión actual (una vez por petición). Null si no hay perfil. */
@@ -44,6 +47,19 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
   const { data: estado } = await supabase.rpc("estado_de_suscripcion", { p_empresa: perfil.empresa_id });
   const estadoFinal = (sus?.estado ?? estado ?? "solo_lectura") as EstadoSuscripcion;
 
+  // Equipo desde el que entra (el dueño de la plataforma, en la demo, no se controla)
+  let equipo: Sesion["equipo"] = { estado: "ok", codigo: null, id: null };
+  if (!plataforma) {
+    const llave = await llaveEquipo();
+    if (!llave) {
+      equipo = { estado: perfil.rol === "asesor" ? "sin_llave" : "ok", codigo: null, id: null };
+    } else {
+      const { data: eq } = await supabase.rpc("verificar_equipo", { p_token_hash: hashLlave(llave), p_navegador: await navegadorActual() })
+        .maybeSingle<{ estado: string; codigo: string; dispositivo_id: string }>();
+      equipo = { estado: eq?.estado ?? (perfil.rol === "asesor" ? "pendiente" : "ok"), codigo: eq?.codigo ?? null, id: eq?.dispositivo_id ?? null };
+    }
+  }
+
   const empresa = perfil.empresas as unknown as Sesion["empresa"];
   const sede = perfil.sedes as unknown as Sesion["sede"];
   return {
@@ -55,12 +71,15 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
     suscripcion: sus ? { ...sus, estado: estadoFinal } : null,
     puedeEscribir: ESTADOS_ESCRITURA.includes(estadoFinal),
     esPlataforma: !!plataforma,
+    equipo,
   };
 });
 
 export async function exigirSesion() {
   const s = await obtenerSesion();
   if (!s) redirect("/salir?e=perfil");
+  if (s.equipo.estado === "sin_llave") redirect("/api/equipo");
+  if (s.equipo.estado !== "ok") redirect("/acceso");
   return s;
 }
 

@@ -167,6 +167,12 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .ns { scrollbar-width: none; }
 .ns::-webkit-scrollbar { display: none; }
 :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+/* Campos: sin recuadro interno; el borde y un halo suave marcan el foco */
+:where(input, textarea, select):focus-visible { outline: none; }
+:where(input, textarea, select):not(.border-0):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible {
+  border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 16%, transparent);
+}
+:where(input[type="checkbox"], input[type="radio"], input[type="file"]):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 /* ---------- Esmeralda: solo los botones (acciones) ----------
    Botones y enlaces-botón con fondo de acento. No aplica a chips de

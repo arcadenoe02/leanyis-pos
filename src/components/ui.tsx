@@ -48,7 +48,7 @@ export function Campo({ etiqueta, icono, className, ...props }: InputHTMLAttribu
   return (
     <label className={cx("flex flex-col gap-1.5", className)}>
       <span className="text-xs text-muted">{etiqueta}</span>
-      <span className="flex h-11 items-center gap-2.5 rounded-full border border-borde bg-input px-4 focus-within:border-teal">
+      <span className="flex h-11 items-center gap-2.5 rounded-full border border-borde bg-input px-4 transition-[border-color,box-shadow] focus-within:border-teal focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--teal)_16%,transparent)]">
         {icono && (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className="flex-none text-muted">
             <path d={icono} />

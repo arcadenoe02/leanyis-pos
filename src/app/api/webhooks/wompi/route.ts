@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
-import { leerReferencia, verificarEvento } from "@/lib/wompi";
+import { leerReferencia, leerReferenciaSubida, verificarEvento } from "@/lib/wompi";
 
 /**
  * Webhook de Wompi (configúralo en el dashboard: URL de eventos → /api/webhooks/wompi).
@@ -15,10 +15,25 @@ export async function POST(request: Request) {
   if (ev.event !== "transaction.updated" || !tx || tx.status !== "APPROVED" || tx.currency !== "COP") {
     return NextResponse.json({ ok: true, ignorado: true });
   }
+  const admin = crearClienteAdmin();
+
+  // Subida de plan: la base de datos vuelve a cotizar y exige al menos ese monto
+  const subida = leerReferenciaSubida(tx.reference);
+  if (subida) {
+    const pagado = Math.round(tx.amount_in_cents / 100);
+    const { error } = await admin.rpc("registrar_subida_plan", {
+      p_empresa: subida.empresaId, p_plan: subida.planId, p_monto: pagado, p_referencia: `wompi:${tx.id}`,
+    });
+    if (error) {
+      await admin.from("auditoria").insert({ empresa_id: subida.empresaId, accion: "subida_plan_rechazada", detalle: { tx: tx.id, pagado, error: error.message } });
+      return NextResponse.json({ ok: true, ignorado: "subida" });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   const ref = leerReferencia(tx.reference);
   if (!ref) return NextResponse.json({ ok: true, ignorado: "referencia ajena" });
 
-  const admin = crearClienteAdmin();
   // Validar que el monto corresponda al plan (evita pagos parciales manipulados)
   const { data: precio } = await admin.rpc("precio_de_suscripcion", { p_empresa: ref.empresaId }).maybeSingle<{ mensual: number; anual: number | null }>();
   if (!precio) return NextResponse.json({ error: "empresa desconocida" }, { status: 404 });

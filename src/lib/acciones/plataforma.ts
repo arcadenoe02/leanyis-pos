@@ -103,6 +103,10 @@ const esquemaPlan = z.object({
   max_sedes: z.coerce.number().int().min(1).max(100),
   max_usuarios: z.coerce.number().int().min(1).max(1000),
   activo: z.enum(["si", "no"]).transform((v) => v === "si"),
+  tienda_en_linea: z.enum(["si", "no"]).transform((v) => v === "si"),
+  destacado: z.enum(["si", "no"]).transform((v) => v === "si"),
+  descripcion: z.string().trim().max(200).transform((v) => v || null),
+  caracteristicas: z.string().max(1000).transform((v) => v.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 8)),
 });
 
 /** Crea o edita un plan de la mensualidad. */

@@ -29,7 +29,7 @@ export default async function Plataforma() {
   const supabase = await crearClienteServidor();
   const [{ data: empresas }, { data: planes }, { data: pagos }, { data: configs }] = await Promise.all([
     supabase.from("empresas").select("id, nombre, slug, es_demo, whatsapp, telefono, suscripciones(plan_id, pagado_hasta, suspendida, nota_interna, precio_mensual_personalizado)").order("nombre"),
-    supabase.from("planes").select("id, nombre, precio_mensual, precio_anual, max_sedes, max_usuarios, activo").order("orden"),
+    supabase.from("planes").select("id, nombre, precio_mensual, precio_anual, max_sedes, max_usuarios, activo, tienda_en_linea, destacado, descripcion, caracteristicas").order("orden"),
     supabase.from("pagos_suscripcion").select("monto, created_at").gte("created_at", haceDias(30)),
     supabase.from("config_dian").select("*"),
   ]);
@@ -204,10 +204,24 @@ export default async function Plataforma() {
                   <Campo etiqueta="Precio anual (opcional)" name="precio_anual" type="number" min="0" defaultValue={p?.precio_anual?.toString() ?? ""} />
                   <Campo etiqueta="Máx. sedes" name="max_sedes" type="number" min="1" required defaultValue={String(p?.max_sedes ?? 2)} />
                   <Campo etiqueta="Máx. usuarios" name="max_usuarios" type="number" min="1" required defaultValue={String(p?.max_usuarios ?? 15)} />
-                  <Selector etiqueta="Disponible para clientes nuevos" name="activo" defaultValue={p?.activo === false ? "no" : "si"}>
+                  <Selector etiqueta="Disponible para clientes" name="activo" defaultValue={p?.activo === false ? "no" : "si"}>
                     <option value="si">Sí</option>
                     <option value="no">No</option>
                   </Selector>
+                  <Selector etiqueta="Incluye tienda en línea" name="tienda_en_linea" defaultValue={p?.tienda_en_linea ? "si" : "no"}>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                  </Selector>
+                  <Selector etiqueta="Marcar como «Más elegido»" name="destacado" defaultValue={p?.destacado ? "si" : "no"}>
+                    <option value="no">No</option>
+                    <option value="si">Sí</option>
+                  </Selector>
+                  <Campo etiqueta="Descripción corta" name="descripcion" maxLength={200} defaultValue={p?.descripcion ?? ""} className="col-span-2" />
+                  <label className="col-span-2 flex flex-col gap-1.5 text-sm">
+                    <span className="text-xs text-muted">Lo que incluye (una línea por cada punto)</span>
+                    <textarea name="caracteristicas" rows={4} maxLength={1000} defaultValue={(p?.caracteristicas ?? []).join("\n")}
+                      className="rounded-3xl border border-borde bg-input px-4 py-2.5 font-[inherit] text-sm text-text outline-none focus:border-teal" />
+                  </label>
                 </div>
               </FormAccion>
             ))}

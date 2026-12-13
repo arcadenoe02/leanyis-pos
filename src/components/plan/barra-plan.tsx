@@ -35,7 +35,7 @@ function leerCelebracion(actual: string) {
 const nada = () => () => {};
 
 export function BarraPlan({ s, esDueña }: { s: Suscripcion; esDueña: boolean }) {
-  const sinVencimiento = s.dias_restantes > 365;
+  const sinVencimiento = s.es_demo || s.dias_restantes > 365;
   const tono: Tono =
     s.estado === "activa" ? "oro" : s.estado === "por_vencer" ? "naranja" : "rojo";
 
@@ -57,7 +57,7 @@ export function BarraPlan({ s, esDueña }: { s: Suscripcion; esDueña: boolean }
     detalle = "Comunícate con M-Ideas";
   } else if (sinVencimiento) {
     titulo = "Al día";
-    detalle = "Sin vencimiento";
+    detalle = s.es_demo ? "Cuenta demo sin vencimiento" : "Pagada por adelantado";
   } else if (s.estado === "activa") {
     titulo = `Pagado hasta ${formatoFecha(s.pagado_hasta)}`;
     detalle = `Quedan ${plural(s.dias_restantes, "día")}`;
@@ -184,6 +184,9 @@ export function BarraPlan({ s, esDueña }: { s: Suscripcion; esDueña: boolean }
             </li>
           ))}
         </ol>
+        {s.plan_siguiente_nombre && (
+          <p className="m-0 mt-3 text-[12.5px]">Desde tu próxima renovación pasas al plan <strong className="font-medium">{s.plan_siguiente_nombre}</strong>.</p>
+        )}
         <p className="m-0 mt-3 rounded-2xl bg-chip px-3 py-2 text-[12.5px] text-muted">{mensaje}</p>
       </div>
     </div>

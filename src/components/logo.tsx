@@ -76,3 +76,9 @@ export function Marca({ empresa }: { empresa?: MarcaEmpresa }) {
     </div>
   );
 }
+
+/** Monograma (solo el ícono) de una joyería, o el de la plataforma. */
+export function MonogramaEmpresa({ empresa, size = 42 }: { empresa?: MarcaEmpresa; size?: number }) {
+  if (empresa?.slug === "leanyis") return <MonogramaLeanyis size={size} />;
+  return empresa ? <MonogramaInicial nombre={empresa.nombre} size={size} /> : <MonogramaPlataforma size={size} />;
+}

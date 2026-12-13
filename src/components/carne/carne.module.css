@@ -1,0 +1,139 @@
+/* Carné de ingreso: tarjeta vertical con cinta, foto, cargo y holograma dorado */
+.colgante { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 34px; }
+
+/* cinta y gancho */
+.cinta {
+  position: absolute; top: 0; left: 50%; width: 22px; height: 40px; margin-left: -11px;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(90deg, #17433f, #1f5c58 45%, #2c807a 55%, #17433f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.gancho {
+  position: absolute; top: 26px; left: 50%; width: 30px; height: 16px; margin-left: -15px; z-index: 3;
+  border-radius: 6px;
+  background: conic-gradient(from 210deg, #8a6514, #e8c75a, #fff1a8, #c9a227, #8a6514, #e8c75a, #8a6514);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 6px rgba(90, 60, 5, 0.35);
+}
+
+.carne {
+  --ancho: 200px;
+  position: relative;
+  width: var(--ancho);
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12), 0 2px 0 rgba(255, 255, 255, 0.6) inset;
+  transform-origin: 50% -30px;
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.4s ease;
+  color: var(--text);
+  text-align: center;
+}
+/* ranura de la cinta */
+.carne::before {
+  content: ""; position: absolute; top: 10px; left: 50%; width: 34px; height: 6px; margin-left: -17px; z-index: 2;
+  border-radius: 99px; background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.cabeza {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 24px 12px 30px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent),
+    radial-gradient(120% 140% at 20% 0%, #2a302f 0%, #141716 70%);
+  color: #eef1f0;
+}
+.cabeza small { display: block; font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.65; }
+.cabeza strong { display: block; font-weight: 400; font-size: 14px; letter-spacing: 0.01em; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.foto {
+  position: relative; z-index: 1;
+  width: 92px; height: 108px; margin: -24px auto 0;
+  border-radius: 18px; overflow: hidden;
+  background: linear-gradient(160deg, #eef1f0, #d5dbd9);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px rgba(201, 162, 39, 0.75), 0 8px 18px rgba(0, 0, 0, 0.18);
+  display: grid; place-items: end center;
+  color: #9aa3a0;
+}
+.foto img { width: 100%; height: 100%; object-fit: cover; }
+
+.cuerpo { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 14px 12px; }
+.nombre { font-size: 15.5px; font-weight: 500; line-height: 1.2; min-height: 2.4em; display: flex; align-items: center; }
+.cargo {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 11px; border-radius: 99px;
+  font-size: 11.5px; font-weight: 500; color: #fff;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, transparent 45%), radial-gradient(120% 140% at 30% 20%, #19b27a, #0b7a52 55%, #064b33);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 8px rgba(11, 122, 82, 0.25);
+}
+.sede { font-size: 12px; line-height: 1.35; color: var(--muted); min-height: 1.35em; }
+
+.pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 14px; border-top: 1px dashed var(--line); }
+.barras {
+  height: 22px; flex: 1;
+  background: repeating-linear-gradient(90deg, var(--text) 0 1.5px, transparent 1.5px 3px, var(--text) 3px 4px, transparent 4px 7px, var(--text) 7px 9px, transparent 9px 10px);
+  opacity: 0.55; border-radius: 2px;
+}
+.numero { font: 500 10px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.08em; color: var(--muted); }
+
+/* holograma dorado */
+.holo {
+  position: absolute; right: 12px; top: 128px; width: 30px; height: 30px; border-radius: 50%; z-index: 2;
+  background: conic-gradient(from 0deg, #c9a227, #fff1a8, #8fd3c7, #e8c75a, #f6d6ff, #c9a227);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 2px 6px rgba(0, 0, 0, 0.15);
+  opacity: 0.9;
+  animation: girar 9s linear infinite;
+}
+@keyframes girar { to { filter: hue-rotate(360deg); } }
+
+/* brillo que cruza el carné */
+.carne::after {
+  content: ""; position: absolute; inset: -40% auto -40% -70%; width: 40%; z-index: 4; pointer-events: none;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  opacity: 0; transition: left 0.9s ease, opacity 0.3s ease;
+}
+
+/* interacción: el carné se balancea en su cinta */
+.boton { all: unset; cursor: pointer; display: block; border-radius: 22px; }
+.boton:focus-visible .carne { box-shadow: 0 0 0 3px var(--teal), 0 14px 34px rgba(0, 0, 0, 0.12); }
+.boton:hover .carne { animation: vaiven 1.4s cubic-bezier(0.3, 0.7, 0.4, 1); box-shadow: 0 22px 44px rgba(0, 0, 0, 0.16), 0 10px 30px var(--oro-sombra); }
+.boton:hover .carne::after { left: 130%; opacity: 1; }
+@keyframes vaiven {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(-4deg); }
+  45% { transform: rotate(2.5deg); }
+  70% { transform: rotate(-1deg); }
+  100% { transform: rotate(0); }
+}
+
+.entrada { animation: caer 0.8s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+@keyframes caer { from { opacity: 0; transform: translateY(-26px) rotate(-3deg); } to { opacity: 1; transform: none; } }
+
+.quitar {
+  position: absolute; top: 40px; right: -6px; z-index: 5; width: 26px; height: 26px; border-radius: 50%;
+  border: 0; background: var(--surface); color: var(--muted); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); cursor: pointer;
+  opacity: 0; transition: opacity 0.2s ease;
+}
+.colgante:hover .quitar, .quitar:focus-visible { opacity: 1; }
+
+.chico { --ancho: 168px; }
+.chico .foto { width: 78px; height: 92px; }
+
+@media (prefers-reduced-motion: reduce) { .carne, .holo, .entrada { animation: none !important; transition: none; } }
+.cabeza small { white-space: nowrap; }
+.chico .cabeza small { letter-spacing: 0.1em; font-size: 9px; }
+.boton { align-self: flex-start; }
+/* en el celular caben dos carnés por fila */
+@media (max-width: 520px) {
+  .carne, .chico { --ancho: 146px; border-radius: 18px; }
+  .cabeza { padding: 22px 8px 26px; gap: 6px; }
+  .cabeza small { font-size: 8px; letter-spacing: 0.08em; }
+  .cabeza strong { font-size: 12.5px; max-width: 96px; }
+  .foto, .chico .foto { width: 66px; height: 78px; border-radius: 14px; }
+  .holo { top: 108px; right: 8px; width: 22px; height: 22px; }
+  .nombre { font-size: 13.5px; }
+  .cargo { font-size: 10.5px; height: 22px; padding: 0 9px; }
+  .sede { font-size: 11px; }
+  .pie { padding: 8px 10px 12px; }
+}

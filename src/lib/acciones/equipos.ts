@@ -90,3 +90,23 @@ export async function quitarAutenticador(): Promise<EstadoForm> {
   revalidatePath("/seguridad");
   return { ok: "Se desvinculó la app autenticadora." };
 }
+
+// ---------------- Foto del carné ----------------
+export async function subirMiFoto(form: FormData): Promise<{ error?: string; foto?: string }> {
+  const s = await exigirSesion();
+  const archivo = form.get("foto");
+  if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige una foto." };
+  if (archivo.size > 2 * 1024 * 1024) return { error: "La foto pesa más de 2 MB." };
+  if (!["image/webp", "image/jpeg", "image/png"].includes(archivo.type)) return { error: "Formato no admitido." };
+  const db = crearClienteAdmin();
+  const ruta = `${s.empresa.id}/${s.userId}/${Date.now()}.${archivo.type.split("/")[1]}`;
+  const { error } = await db.storage.from("fotos").upload(ruta, archivo, { contentType: archivo.type, cacheControl: "31536000" });
+  if (error) return { error: `No se pudo subir: ${error.message}` };
+  const foto = db.storage.from("fotos").getPublicUrl(ruta).data.publicUrl;
+  // borra la anterior
+  const marca = "/object/public/fotos/";
+  if (s.perfil.foto?.includes(marca)) await db.storage.from("fotos").remove([s.perfil.foto.slice(s.perfil.foto.indexOf(marca) + marca.length)]);
+  await db.from("perfiles").update({ foto }).eq("id", s.userId);
+  revalidatePath("/", "layout");
+  return { foto };
+}

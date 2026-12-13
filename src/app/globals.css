@@ -221,4 +221,46 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 
 /* Oro: línea fina bajo el título de cada página */
-.linea-titulo { display: block; width: 56px; height: 1.5px; margin: 6px auto 0; border-radius: 2px; background: var(--oro-grad); opacity: 0.85; }
+.linea-titulo { display: block; width: 100%; height: 1.5px; margin: 4px 0 0; border-radius: 2px; background: var(--oro-grad); opacity: 0.85; }
+
+/* ---------- Menú izquierdo: gema dorada que se desliza a la sección activa ---------- */
+.riel-oro {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, transparent 38%),
+    conic-gradient(from 210deg, #8a6514, #e8c75a, #fff1a8, #c9a227, #8a6514, #e8c75a, #8a6514);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 6px rgba(90, 60, 5, 0.45),
+    0 0 0 1px rgba(255, 236, 170, 0.35),
+    0 6px 18px rgba(201, 162, 39, 0.45),
+    0 0 26px rgba(232, 199, 90, 0.25);
+  transform: translateY(calc(var(--i) * 50px));
+  transition: transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* destello que recorre la gema cada cierto tiempo, igual de sutil que los botones */
+.riel-oro::after {
+  content: "";
+  position: absolute;
+  inset: -30% auto -30% -70%;
+  width: 45%;
+  transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: destello 6.5s ease-in-out infinite;
+}
+@media (max-width: 860px) {
+  .riel-oro { transform: translateX(calc(var(--i) * 50px)); }
+}
+/* al pasar el mouse, un reflejo dorado tenue anticipa la selección */
+.riel-item:not([aria-current]):hover { box-shadow: inset 0 0 0 1px rgba(232, 199, 90, 0.35); color: #f2d77a; }
+@media (prefers-reduced-motion: reduce) { .riel-oro { transition: none; } .riel-oro::after { animation: none; } }
+
+/* La barra superior cambia de alto al compactarse: sin anclaje de scroll para que no salte */
+html, body { overflow-anchor: none; }

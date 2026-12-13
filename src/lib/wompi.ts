@@ -61,6 +61,14 @@ export function leerReferencia(ref: string) {
   return { empresaId, meses: Number(meses) };
 }
 
+/** Subida de plan con prorrateo: LNYP.<empresa>.<plan>.<marca de tiempo> */
+export const referenciaSubida = (empresaId: string, planId: string) => `LNYP.${empresaId}.${planId}.${Date.now()}`;
+export function leerReferenciaSubida(ref: string) {
+  const [pre, empresaId, planId] = ref.split(".");
+  if (pre !== "LNYP" || !/^[0-9a-f-]{36}$/.test(empresaId ?? "") || !/^[a-z0-9-]{2,30}$/.test(planId ?? "")) return null;
+  return { empresaId, planId };
+}
+
 // ---------- Tienda en línea (llaves de cada joyería) ----------
 /** Referencia: TND.<pedido>.<marca de tiempo> */
 export const referenciaPedido = (pedidoId: string) => `TND.${pedidoId}.${Date.now()}`;

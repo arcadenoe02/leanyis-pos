@@ -12,6 +12,9 @@ export type Suscripcion = {
   plan_id: string;
   plan_nombre: string;
   precio_mensual: number;
+  plan_siguiente: string | null;
+  plan_siguiente_nombre: string | null;
+  es_demo: boolean;
 };
 
 export type Sesion = {

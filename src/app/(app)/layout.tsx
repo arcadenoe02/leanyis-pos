@@ -53,7 +53,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 title={`Cerrar sesión · ${sesion.perfil.nombre} · ${NOMBRE_ROL[rol]}`}
                 className="flex h-10 items-center gap-1 rounded-full border-0 bg-icon-btn py-0 pl-0 pr-2.5 text-text"
               >
-                <span className="flex size-10 items-center justify-center rounded-full bg-av text-[13px] font-medium text-av-text">{iniciales(sesion.perfil.nombre)}</span>
+                {sesion.perfil.foto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={sesion.perfil.foto} alt="" className="size-10 rounded-full object-cover" />
+                ) : (
+                  <span className="flex size-10 items-center justify-center rounded-full bg-av text-[13px] font-medium text-av-text">{iniciales(sesion.perfil.nombre)}</span>
+                )}
                 <Icono d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" size={14} />
               </button>
             </form>

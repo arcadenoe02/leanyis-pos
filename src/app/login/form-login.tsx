@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { enviarCodigo, ingresarConApp, iniciarSesion, verificarCodigo } from "@/lib/acciones/auth";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { enviarCodigo, ingresarConApp, iniciarSesion, olvidarReciente, verificarCodigo } from "@/lib/acciones/auth";
+import { CARGO, Carne, estilosCarne } from "@/components/carne/carne";
 import { Boton, Campo } from "@/components/ui";
 import css from "./login.module.css";
 
@@ -49,8 +51,15 @@ function Marcar() {
   );
 }
 
-export function FormLogin() {
+export type PersonaReciente = { i: number; nombre: string; rol: Rol; sede: string | null; foto: string | null; empresa: { nombre: string; slug: string } | null; correo: string };
+
+export function FormLogin({ recientes }: { recientes: PersonaReciente[] }) {
   const [rol, setRol] = useState<Rol | "mideas" | null>(null);
+  const [recordado, setRecordado] = useState<number | null>(null);
+  const [, quitando] = useTransition();
+  const router = useRouter();
+  const empresaEquipo = recientes[0]?.empresa ?? null;
+  const persona = recientes.find((p) => p.i === recordado) ?? null;
   const [metodo, setMetodo] = useState<"correo" | "app" | "clave">("correo");
   const [email, setEmail] = useState("");
   const [envio, enviar, enviando] = useActionState(enviarCodigo, undefined);
@@ -77,28 +86,55 @@ export function FormLogin() {
 
   const tarjeta = TARJETAS.find((t) => t.rol === rol);
   const rolForm = rol && rol !== "mideas" ? rol : "";
-  const volver = () => { setRol(null); setMetodo("correo"); setCodigoEnviado(null); };
+  const volver = () => { setRol(null); setRecordado(null); setMetodo("correo"); setCodigoEnviado(null); };
+  // Correo: el del carné recordado (el servidor lo conoce) o el que se escribe
+  const CampoCorreo = ({ autoFocus }: { autoFocus?: boolean }) => persona ? (
+    <div className="flex items-center justify-between gap-3 rounded-full border border-borde bg-input px-4 py-2.5 text-sm">
+      <input type="hidden" name="recordado" value={persona.i} />
+      <span className="truncate text-muted">{persona.correo}</span>
+      <button type="button" onClick={() => setRecordado(null)} className="flex-none border-0 bg-transparent p-0 text-xs text-teal-ink hover:underline">Usar otro correo</button>
+    </div>
+  ) : (
+    <Campo etiqueta="Tu correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com" autoFocus={autoFocus}
+      value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+  );
 
   if (!rol) {
     return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1 text-center">
-          <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">¿Quién eres?</h2>
-          <p className="m-0 text-sm text-muted">Elige tu tarjeta para ingresar.</p>
-        </div>
-        <div className={css.tarjetas}>
-          {TARJETAS.map((t, i) => (
-            <button key={t.rol} type="button" className={css.tarjeta} style={{ animationDelay: `${0.06 * i + 0.1}s` }} onClick={() => setRol(t.rol)}>
-              <span className={css.gema}><SVG d={t.icono} /></span>
-              <span className="flex flex-col gap-1 text-left">
-                <span className="text-xs uppercase tracking-[0.12em] text-muted">Soy</span>
-                <span className="text-[17px] font-medium leading-tight">{t.titulo}</span>
-                <span className="text-[13px] text-muted">{t.texto}</span>
-              </span>
-              <span className={css.flecha} aria-hidden><SVG d="M5 12h14M13 6l6 6-6 6" size={18} /></span>
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-6">
+        {recientes.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1 text-center">
+              <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">¡Hola de nuevo!</h2>
+              <p className="m-0 text-sm text-muted">Toca tu carné para ingresar.</p>
+            </div>
+            <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2 max-[520px]:gap-x-3">
+              {recientes.map((p, n) => (
+                <span key={p.correo + p.i} className="relative">
+                  <button type="button" className={estilosCarne.boton} onClick={() => { setRol(p.rol); setRecordado(p.i); }} aria-label={`Ingresar como ${p.nombre}`}>
+                    <Carne datos={{ nombre: p.nombre, cargo: CARGO[p.rol], sede: p.sede, foto: p.foto, empresa: p.empresa }} chico retraso={0.07 * n + 0.05} />
+                  </button>
+                  <button type="button" className={estilosCarne.quitar} aria-label={`Quitar el carné de ${p.nombre} de este equipo`} title="Quitar de este equipo"
+                    onClick={() => quitando(async () => { await olvidarReciente(p.i); router.refresh(); })}>×</button>
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1 text-center">
+            <h2 className={`m-0 font-light tracking-[-0.01em] ${recientes.length ? "text-base text-muted" : "text-[22px]"}`}>{recientes.length ? "¿Eres otra persona? Elige tu cargo" : "¿Quién eres?"}</h2>
+            {!recientes.length && <p className="m-0 text-sm text-muted">Elige tu carné para ingresar.</p>}
+          </div>
+          <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2 max-[520px]:gap-x-3">
+            {TARJETAS.map((t, i) => (
+              <button key={t.rol} type="button" className={estilosCarne.boton} onClick={() => setRol(t.rol)} aria-label={`Soy ${t.titulo}`}>
+                <Carne datos={{ nombre: `Soy ${t.titulo}`, cargo: "Ingresar", sede: t.texto, empresa: empresaEquipo }}
+                  chico={recientes.length > 0} retraso={0.07 * i + (recientes.length ? 0.3 : 0.08)} />
+              </button>
+            ))}
+          </div>
+        </section>
         <button type="button" onClick={() => { setRol("mideas"); setMetodo("clave"); }} className="self-center border-0 bg-transparent text-xs text-muted underline-offset-4 hover:text-text hover:underline">
           Soy de M-Ideas
         </button>
@@ -114,10 +150,15 @@ export function FormLogin() {
         </button>
         {tarjeta ? (
           <span className="flex items-center gap-3">
-            <span className={`${css.gema} ${css.gemaChica}`}><SVG d={tarjeta.icono} size={18} /></span>
+            {persona?.foto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={persona.foto} alt="" className="anillo-oro size-[38px] rounded-[13px] object-cover" />
+            ) : (
+              <span className={`${css.gema} ${css.gemaChica}`}><SVG d={tarjeta.icono} size={18} /></span>
+            )}
             <span className="flex flex-col">
-              <span className="text-xs text-muted">Ingresar como</span>
-              <span className="font-medium">{tarjeta.titulo}</span>
+              <span className="text-xs text-muted">{persona ? tarjeta.titulo : "Ingresar como"}</span>
+              <span className="font-medium">{persona?.nombre ?? tarjeta.titulo}</span>
             </span>
           </span>
         ) : (
@@ -138,8 +179,7 @@ export function FormLogin() {
       {metodo === "correo" && !codigoEnviado && (
         <form action={enviar} className="flex flex-col gap-4">
           <input type="hidden" name="rol" value={rolForm} />
-          <Campo etiqueta="Tu correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com" autoFocus
-            value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+          {CampoCorreo({ autoFocus: true })}
           <Error texto={envio?.error} />
           <Boton type="submit" disabled={enviando}>{enviando ? "Enviando…" : "Enviarme el código"}</Boton>
           <p className="m-0 text-center text-xs text-muted">Te llega un código de 6 dígitos que vence en 10 minutos.</p>
@@ -149,7 +189,7 @@ export function FormLogin() {
       {metodo === "correo" && codigoEnviado && (
         <form action={verificar} className="flex flex-col gap-4">
           <input type="hidden" name="rol" value={rolForm} />
-          <input type="hidden" name="email" value={codigoEnviado} />
+          {persona ? <input type="hidden" name="recordado" value={persona.i} /> : <input type="hidden" name="email" value={codigoEnviado} />}
           <p className="m-0 text-center text-sm text-muted">Escribe el código que enviamos a <strong className="font-medium text-text">{codigoEnviado}</strong>.</p>
           <CodigoSeis autoFocus />
           <Error texto={codigo?.error} />
@@ -167,8 +207,7 @@ export function FormLogin() {
       {metodo === "app" && (
         <form action={entrarApp} className="flex flex-col gap-4">
           <input type="hidden" name="rol" value={rolForm} />
-          <Campo etiqueta="Tu correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com"
-            value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+          {CampoCorreo({})}
           <p className="m-0 text-sm text-muted">Abre Google Authenticator o Microsoft Authenticator y escribe el código de M-Ideas.</p>
           <CodigoSeis />
           <Error texto={app?.error} />
@@ -181,8 +220,7 @@ export function FormLogin() {
       {metodo === "clave" && (
         <form action={entrarClave} className="flex flex-col gap-4">
           <input type="hidden" name="rol" value={rolForm} />
-          <Campo etiqueta="Correo" name="email" type="email" autoComplete="username" required placeholder="tu@correo.com"
-            value={email} onChange={(e) => setEmail(e.target.value)} icono="M4 6h16v12H4zM4 7l8 6 8-6" />
+          {CampoCorreo({})}
           <Campo etiqueta="Contraseña" name="password" type="password" autoComplete="current-password" required placeholder="••••••••" icono="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
           <Error texto={clave?.error} />
           {rol !== "mideas" && <Marcar />}

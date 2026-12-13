@@ -21,7 +21,7 @@ export type Suscripcion = {
 export type Sesion = {
   userId: string;
   email: string;
-  perfil: { id: string; nombre: string; rol: Rol; sede_id: string | null; empresa_id: string };
+  perfil: { id: string; nombre: string; rol: Rol; sede_id: string | null; empresa_id: string; foto: string | null };
   empresa: { id: string; nombre: string; slug: string; jornada_semanal_horas: number };
   sede: { id: string; nombre: string } | null;
   suscripcion: Suscripcion | null;
@@ -38,7 +38,7 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
   if (!user) return null;
 
   const [{ data: perfil }, { data: plataforma }] = await Promise.all([
-    supabase.from("perfiles").select("id, nombre, rol, sede_id, empresa_id, activo, empresas(id, nombre, slug, jornada_semanal_horas), sedes(id, nombre)").eq("id", user.id).maybeSingle(),
+    supabase.from("perfiles").select("id, nombre, rol, sede_id, empresa_id, activo, foto, empresas(id, nombre, slug, jornada_semanal_horas), sedes(id, nombre)").eq("id", user.id).maybeSingle(),
     supabase.from("plataforma_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
   if (!perfil || !perfil.activo) return null;
@@ -65,7 +65,7 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
   return {
     userId: user.id,
     email: user.email ?? "",
-    perfil: { id: perfil.id, nombre: perfil.nombre, rol: perfil.rol as Rol, sede_id: perfil.sede_id, empresa_id: perfil.empresa_id },
+    perfil: { id: perfil.id, nombre: perfil.nombre, rol: perfil.rol as Rol, sede_id: perfil.sede_id, empresa_id: perfil.empresa_id, foto: perfil.foto ?? null },
     empresa,
     sede,
     suscripcion: sus ? { ...sus, estado: estadoFinal } : null,

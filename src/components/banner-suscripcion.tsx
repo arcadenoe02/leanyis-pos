@@ -7,6 +7,8 @@ export function BannerSuscripcion({ sesion }: { sesion: Sesion }) {
   const rol = sesion.perfil.rol;
   const s = sesion.suscripcion;
   const esDueña = rol === "superadmin";
+  // La superadministradora y el administrador ya ven la barra del plan
+  if (s && (rol === "superadmin" || rol === "admin")) return null;
 
   let texto: string | null = null;
   let grave = false;

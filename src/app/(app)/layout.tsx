@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { BannerSuscripcion } from "@/components/banner-suscripcion";
+import { BarraPlan } from "@/components/plan/barra-plan";
 import { Encabezado } from "@/components/encabezado";
 import { Lampara } from "@/components/lampara-tema";
 import { Dock, Rail, type Accion } from "@/components/navegacion";
@@ -54,6 +55,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       />
       <Rail modulos={rail} />
       <main className="vidrio relative z-[2] mx-auto mt-[-44px] box-border max-w-[1220px] rounded-[40px] border border-borde bg-panel px-[clamp(16px,2.4vw,28px)] pb-7 pt-[76px] shadow-suave max-[860px]:mx-2.5 max-[860px]:mt-3.5 max-[860px]:pt-6 min-[861px]:ml-[max(96px,calc((100%-1220px)/2))] min-[861px]:mr-[max(20px,calc((100%-1220px)/2))]">
+        {sesion.suscripcion && (rol === "superadmin" || rol === "admin") && (
+          <BarraPlan s={sesion.suscripcion} esDueña={rol === "superadmin"} />
+        )}
         {sesion.esPlataforma && (
           <p className="m-0 mb-4 rounded-2xl bg-chip px-4 py-2.5 text-sm text-muted">
             Estás en la <strong className="font-medium text-text">empresa demo</strong> como {NOMBRE_ROL[rol]}. Los datos son ficticios; cambia de rol con el menú de la derecha.

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { MODULOS } from "@/lib/permisos";
 import { Marca, type MarcaEmpresa } from "@/components/logo";
 
@@ -13,15 +13,19 @@ export function tituloDeRuta(ruta: string) {
   return m ? (m.id === "caja" ? "Caja" : m.id === "tienda" ? "Tienda" : m.etiqueta) : "Inicio";
 }
 
-/** Cabecera de vidrio flotante con título grande al centro. */
+const suscribirScroll = (cb: () => void) => { window.addEventListener("scroll", cb, { passive: true }); return () => window.removeEventListener("scroll", cb); };
+
+/** Cabecera de vidrio flotante con título grande al centro. Queda fija al bajar y se compacta. */
 export function Encabezado({ acciones, titulo, empresa }: { acciones: ReactNode; titulo?: string; empresa?: MarcaEmpresa }) {
   const ruta = usePathname();
   const t = titulo ?? tituloDeRuta(ruta);
+  const compacta = useSyncExternalStore(suscribirScroll, () => window.scrollY > 40, () => false);
   return (
-    <header className="vidrio relative z-[3] mx-auto grid max-w-[960px] grid-cols-[auto_1fr] items-center gap-y-3 rounded-[40px] border border-borde bg-header px-6 py-[22px] shadow-suave md:grid-cols-[1fr_auto_1fr]">
+    <header className={`vidrio sticky top-3 z-[30] mx-auto grid max-w-[960px] grid-cols-[auto_1fr] items-center gap-y-3 rounded-[40px] border border-borde bg-header px-6 shadow-suave transition-[padding] duration-300 md:grid-cols-[1fr_auto_1fr] ${compacta ? "py-2.5 !bg-[color-mix(in_srgb,var(--surface)_84%,transparent)]" : "py-[22px]"}`}>
       <Marca empresa={empresa} />
-      <h1 key={t} className="animate-ti col-span-2 row-start-2 m-0 justify-self-center text-[clamp(42px,6vw,68px)] font-normal leading-[1.05] tracking-[-0.02em] md:col-span-1 md:col-start-2 md:row-start-1">
+      <h1 key={t} className={`animate-ti col-span-2 row-start-2 m-0 justify-self-center font-normal leading-[1.05] tracking-[-0.02em] transition-[font-size] duration-300 md:col-span-1 md:col-start-2 md:row-start-1 ${compacta ? "text-[clamp(26px,3vw,34px)] max-md:hidden" : "text-[clamp(42px,6vw,68px)]"}`}>
         {t}
+        <span className="linea-titulo" aria-hidden="true" />
       </h1>
       <div className="flex items-center justify-end gap-2 md:col-start-3">{acciones}</div>
     </header>

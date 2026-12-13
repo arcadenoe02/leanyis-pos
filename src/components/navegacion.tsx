@@ -24,11 +24,14 @@ export function Rail({ modulos }: { modulos: Pick<Modulo, "id" | "ruta" | "etiqu
             key={m.id}
             href={m.ruta}
             aria-label={m.etiqueta}
-            title={m.etiqueta}
             aria-current={a ? "page" : undefined}
-            className={`flex size-11 items-center justify-center rounded-full transition-colors ${a ? "bg-surface text-text shadow-[0_6px_16px_rgba(0,0,0,.15)]" : "text-rail-fg hover:bg-white/10"}`}
+            className={`group relative flex size-11 items-center justify-center rounded-full transition-colors ${a ? "bg-surface text-text shadow-[0_0_0_1px_var(--oro-linea),0_6px_16px_rgba(0,0,0,.15)]" : "text-rail-fg hover:bg-white/10"}`}
           >
             <Icono d={m.icono} size={18} />
+            <span aria-hidden="true"
+              className="vidrio pointer-events-none absolute left-[calc(100%+14px)] top-1/2 -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-full border border-borde bg-header px-3.5 py-1.5 text-[13px] text-text opacity-0 shadow-suave transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 max-[860px]:hidden">
+              {m.etiqueta}
+            </span>
           </Link>
         );
       })}

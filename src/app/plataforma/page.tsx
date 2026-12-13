@@ -6,7 +6,7 @@ import { Lampara } from "@/components/lampara-tema";
 import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
 import { entrarDemo } from "@/lib/acciones/demo";
-import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarConfigDian, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
+import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, aprobarReportePago, guardarCobroLlave, guardarConfigDian, guardarPlan, rechazarReportePago, registrarPagoManual } from "@/lib/acciones/plataforma";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
 import { esPlataformaAdmin } from "@/lib/sesion";
@@ -40,6 +40,12 @@ export default async function Plataforma() {
   const { data: superadmins } = await admin.from("perfiles").select("id, empresa_id, nombre").eq("rol", "superadmin");
   const { data: conLlave } = await admin.from("credenciales_dian").select("empresa_id");
   const tieneLlave = new Set((conLlave ?? []).map((c) => c.empresa_id));
+  const [{ data: cobro }, { data: porRevisar }] = await Promise.all([
+    admin.from("config_plataforma").select("llave_breb, titular, instrucciones").eq("id", 1).maybeSingle(),
+    admin.from("reportes_pago").select("id, empresa_id, tipo, meses, plan_id, monto, referencia, comprobante, created_at, empresas(nombre)").eq("estado", "en_revision").order("created_at"),
+  ]);
+  const comprobantes = new Map(await Promise.all((porRevisar ?? []).filter((r) => r.comprobante).map(async (r) =>
+    [r.id, (await admin.storage.from("comprobantes").createSignedUrl(r.comprobante as string, 3600)).data?.signedUrl ?? null] as const)));
   const correos = new Map(await Promise.all((superadmins ?? []).map(async (u) => [u.id, (await admin.auth.admin.getUserById(u.id)).data.user?.email ?? ""] as const)));
   const precioPlan = (id?: string) => planes?.find((p) => p.id === id)?.precio_mensual ?? 0;
   const precio = (sus: Fila["suscripciones"]) => sus?.precio_mensual_personalizado ?? precioPlan(sus?.plan_id);
@@ -75,6 +81,38 @@ export default async function Plataforma() {
             <span className="text-[34px] font-light">{estados.filter((e) => ["gracia", "solo_lectura", "suspendida"].includes(e.data as string)).length}</span>
           </Tarjeta>
         </div>
+
+        {(porRevisar ?? []).length > 0 && (
+          <Tarjeta delay={0.2}>
+            <TituloTarjeta titulo="Pagos por revisar" sub="Confirma en tu banco que llegó el dinero y aprueba. Al aprobar, la mensualidad queda al día." />
+            {(porRevisar ?? []).map((r) => {
+              const emp = (r.empresas as unknown as { nombre: string } | null)?.nombre ?? "Joyería";
+              const url = comprobantes.get(r.id);
+              return (
+                <div key={r.id} className="flex flex-col gap-3 border-t border-line py-3 md:flex-row md:items-start md:justify-between">
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-medium">{emp} · {formatoCOP(r.monto)}</span>
+                    <span className="text-xs text-muted">
+                      {r.tipo === "subida" ? `Subida al plan ${nombrePlan(r.plan_id ?? undefined)}` : r.meses === 12 ? "Mensualidad 1 año" : "Mensualidad 1 mes"} · {formatoFecha(r.created_at.slice(0, 10))}
+                      {r.referencia ? ` · ref. ${r.referencia}` : ""}
+                    </span>
+                    {url && <a href={url} target="_blank" rel="noreferrer" className="text-sm text-teal">Ver comprobante</a>}
+                    {r.comprobante && !url && <span className="text-xs text-muted">No se pudo abrir el comprobante.</span>}
+                  </span>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <FormAccion accion={aprobarReportePago} boton="Aprobar" className="!gap-2">
+                      <input type="hidden" name="id" value={r.id} />
+                    </FormAccion>
+                    <FormAccion accion={rechazarReportePago} boton="Rechazar" variante="fantasma" className="!gap-2">
+                      <input type="hidden" name="id" value={r.id} />
+                      <input name="nota" required maxLength={200} placeholder="Motivo (lo verá la joyería)" className="h-10 rounded-xl border border-line bg-surface px-3 text-sm text-text" />
+                    </FormAccion>
+                  </div>
+                </div>
+              );
+            })}
+          </Tarjeta>
+        )}
 
         {filas.map((f, i) => {
           const est = (estados[i]?.data ?? "solo_lectura") as EstadoSuscripcion;
@@ -173,6 +211,17 @@ export default async function Plataforma() {
             </Tarjeta>
           );
         })}
+
+        <Tarjeta delay={0.28}>
+          <TituloTarjeta titulo="Cobro con llave Bre-B" sub="Las joyerías pagan la mensualidad a esta llave desde su banco y tú apruebas cada pago arriba." />
+          <FormAccion accion={guardarCobroLlave} boton="Guardar llave">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+              <Campo etiqueta="Llave Bre-B" name="llave_breb" defaultValue={cobro?.llave_breb ?? ""} placeholder="@tullave, celular, correo o cédula" />
+              <Campo etiqueta="A nombre de" name="titular" defaultValue={cobro?.titular ?? ""} placeholder={NOMBRE_PLATAFORMA} />
+              <Campo etiqueta="Indicación extra (opcional)" name="instrucciones" defaultValue={cobro?.instrucciones ?? ""} placeholder="Ej.: en la descripción pon el nombre de tu joyería" />
+            </div>
+          </FormAccion>
+        </Tarjeta>
 
         <Tarjeta delay={0.3}>
           <TituloTarjeta titulo="Nueva joyería" sub="Crea la empresa, su primera sede y el acceso de la superadministradora" />

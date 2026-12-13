@@ -90,3 +90,6 @@ export async function consultarTransaccion(llavePublica: string, id: string): Pr
     return null;
   }
 }
+
+/** ¿La plataforma ya tiene sus llaves de Wompi para cobrar la mensualidad? */
+export const wompiPlataformaActivo = () => !!(process.env.WOMPI_PUBLIC_KEY && process.env.WOMPI_INTEGRITY_SECRET);

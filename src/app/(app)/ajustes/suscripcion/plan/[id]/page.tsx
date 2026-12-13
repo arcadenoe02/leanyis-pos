@@ -7,6 +7,8 @@ import { cambiarPlan } from "@/lib/acciones/suscripcion";
 import { CAMPOS_PLAN, type OpcionPlan, type Plan } from "@/lib/planes";
 import { exigirSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { PagoConLlave, type DatosLlave } from "@/components/plan/pago-llave";
+import { wompiPlataformaActivo } from "@/lib/wompi";
 
 export const metadata: Metadata = { title: "Cambiar de plan" };
 
@@ -28,10 +30,12 @@ export default async function CambiarPlan({ params }: PageProps<"/ajustes/suscri
   if (s.perfil.rol !== "superadmin" || !s.suscripcion) redirect("/ajustes/suscripcion");
   const sus = s.suscripcion;
   const supabase = await crearClienteServidor();
-  const [{ data: planes }, { data: opciones }] = await Promise.all([
+  const [{ data: planes }, { data: opciones }, { data: cobro }] = await Promise.all([
     supabase.from("planes").select(CAMPOS_PLAN).in("id", [id, sus.plan_id]),
     supabase.rpc("opciones_de_plan"),
+    supabase.from("config_plataforma").select("llave_breb, titular, instrucciones").eq("id", 1).maybeSingle<DatosLlave>(),
   ]);
+  const conWompi = wompiPlataformaActivo();
   const nuevo = (planes as Plan[] | null)?.find((p) => p.id === id);
   const actual = (planes as Plan[] | null)?.find((p) => p.id === sus.plan_id);
   const op = ((opciones ?? []) as OpcionPlan[]).find((o) => o.plan_id === id);
@@ -79,10 +83,16 @@ export default async function CambiarPlan({ params }: PageProps<"/ajustes/suscri
                   Diferencia de {formatoCOP(diferencia)} al mes ÷ 30 días × {op.dias_restantes} {op.dias_restantes === 1 ? "día" : "días"} que quedan de tu periodo pagado (hasta el {formatoFecha(sus.pagado_hasta)}).
                   Desde tu renovación pagas {formatoCOP(op.precio_nuevo)} al mes.
                 </span>
-                <a href={`/api/suscripcion/subir?plan=${nuevo.id}`} className="inline-flex h-[42px] items-center self-start rounded-full bg-teal px-[18px] text-sm font-medium text-white no-underline">
-                  Pagar {formatoCOP(op.monto)} y subir
-                </a>
-                <span className="text-xs text-inv-muted">Tarjeta, PSE, Nequi, Bancolombia y más, con Wompi. El plan cambia apenas se apruebe el pago.</span>
+                {conWompi ? (
+                  <>
+                    <a href={`/api/suscripcion/subir?plan=${nuevo.id}`} className="inline-flex h-[42px] items-center self-start rounded-full bg-teal px-[18px] text-sm font-medium text-white no-underline">
+                      Pagar {formatoCOP(op.monto)} y subir
+                    </a>
+                    <span className="text-xs text-inv-muted">Tarjeta, PSE, Nequi, Bancolombia y más, con Wompi. El plan cambia apenas se apruebe el pago.</span>
+                  </>
+                ) : (
+                  <span className="text-xs text-inv-muted">Paga con llave Bre-B aquí abajo. El plan cambia apenas aprobemos tu pago.</span>
+                )}
               </>
             ) : (
               <>
@@ -107,6 +117,13 @@ export default async function CambiarPlan({ params }: PageProps<"/ajustes/suscri
             </>
           )}
         </section>
+      )}
+
+      {!op.motivo && sube && op.monto > 0 && !conWompi && (
+        <Tarjeta delay={0.16}>
+          <TituloTarjeta titulo="Pagar con llave" sub="Transfiere desde tu banco y cuéntanos." />
+          <PagoConLlave datos={cobro ?? null} enRevision={0} opciones={[{ valor: `subida:1:${nuevo.id}`, etiqueta: `Subir a ${nuevo.nombre}`, monto: op.monto }]} />
+        </Tarjeta>
       )}
     </div>
   );

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Encabezado } from "@/components/encabezado";
 import { FormAccion } from "@/components/form-accion";
 import { Lampara } from "@/components/lampara-tema";
 import { Campo, Pildora, Selector, Tarjeta, TituloTarjeta, formatoCOP, formatoFecha } from "@/components/ui";
 import { cerrarSesion } from "@/lib/acciones/auth";
-import { entrarDemo } from "@/lib/acciones/demo";
 import { actualizarAccesoCliente, ajustarSuscripcion, cambiarPlanCliente, crearEmpresa, guardarConfigDian, guardarPlan, registrarPagoManual } from "@/lib/acciones/plataforma";
 import { ESTADO_TEXTO } from "@/lib/estado";
 import type { EstadoSuscripcion } from "@/lib/permisos";
@@ -53,9 +53,7 @@ export default async function Plataforma() {
         titulo="Plataforma"
         acciones={
           <>
-            <form action={entrarDemo.bind(null, "superadmin")}>
-              <button type="submit" title="Abre la empresa demo con datos ficticios para probar cada rol" className="flex h-10 items-center rounded-full border-0 bg-icon-btn px-4 text-sm text-text">Demo</button>
-            </form>
+            <Link href="/plataforma/demo" title="Abre la empresa demo con datos ficticios para probar cada rol" className="flex h-10 items-center rounded-full border-0 bg-icon-btn px-4 text-sm text-text no-underline">Demo</Link>
             <Lampara />
             <form action={cerrarSesion}><button type="submit" className="h-10 rounded-full border-0 bg-icon-btn px-4 text-sm text-text">Salir</button></form>
           </>

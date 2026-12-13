@@ -17,7 +17,7 @@ export async function entrarDemo(rolElegido: string) {
   const { error } = await supabase.rpc("entrar_demo", { p_rol: r.data });
   if (error) {
     console.error("[demo] no se pudo entrar:", error.message);
-    redirect("/plataforma?demo=error");
+    redirect("/plataforma/demo?error=1");
   }
   revalidatePath("/", "layout");
   redirect("/inicio");

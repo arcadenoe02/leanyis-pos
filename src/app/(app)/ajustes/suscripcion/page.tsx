@@ -7,6 +7,8 @@ import { FormAccion } from "@/components/form-accion";
 import { TarjetasPlanes } from "@/components/plan/tarjetas-planes";
 import { cancelarCambioPlan } from "@/lib/acciones/suscripcion";
 import { CAMPOS_PLAN, type OpcionPlan, type Plan } from "@/lib/planes";
+import { PagoConLlave, type DatosLlave, type OpcionPago } from "@/components/plan/pago-llave";
+import { wompiPlataformaActivo } from "@/lib/wompi";
 
 export const metadata: Metadata = { title: "Mensualidad" };
 
@@ -22,14 +24,20 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
   const { pago, plan: avisoPlan } = await searchParams;
   const s = await exigirSesion();
   const supabase = await crearClienteServidor();
-  const [{ data: pagos }, { data: plan }, { data: precio }, { data: planes }, { data: opciones }, { data: cambios }] = await Promise.all([
+  const [{ data: pagos }, { data: plan }, { data: precio }, { data: planes }, { data: opciones }, { data: cambios }, { data: cobro }, { data: reportes }] = await Promise.all([
     supabase.from("pagos_suscripcion").select("id, monto, periodo_desde, periodo_hasta, proveedor, estado, created_at").eq("empresa_id", s.empresa.id).order("created_at", { ascending: false }).limit(24),
     s.suscripcion ? supabase.from("planes").select("max_sedes, max_usuarios").eq("id", s.suscripcion.plan_id).single() : Promise.resolve({ data: null }),
     supabase.rpc("precio_de_suscripcion", { p_empresa: s.empresa.id }).maybeSingle<{ mensual: number; anual: number | null }>(),
     supabase.from("planes").select(CAMPOS_PLAN).order("orden"),
     supabase.rpc("opciones_de_plan"),
     supabase.from("cambios_plan").select("id, plan_anterior, plan_nuevo, tipo, monto, efectivo_desde, created_at").order("created_at", { ascending: false }).limit(12),
+    supabase.from("config_plataforma").select("llave_breb, titular, instrucciones").eq("id", 1).maybeSingle<DatosLlave>(),
+    supabase.from("reportes_pago").select("id, tipo, meses, monto, referencia, estado, nota, created_at").eq("empresa_id", s.empresa.id).order("created_at", { ascending: false }).limit(12),
   ]);
+  const conWompi = wompiPlataformaActivo();
+  const ESTADO_REPORTE: Record<string, { t: string; tono: "ok" | "warn" | "bad" }> = {
+    en_revision: { t: "en revisión", tono: "warn" }, aprobado: { t: "aprobado", tono: "ok" }, rechazado: { t: "rechazado", tono: "bad" },
+  };
   const listaOpciones = (opciones ?? []) as OpcionPlan[];
   const listaPlanes = ((planes ?? []) as Plan[]).filter((p) => listaOpciones.some((o) => o.plan_id === p.id));
   const nombreDe = (id: string) => listaPlanes.find((p) => p.id === id)?.nombre ?? id;
@@ -72,7 +80,7 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
                 )}
               </div>
             )}
-            {esDueña && (
+            {esDueña && conWompi && !sus.es_demo && (
               <div className="mt-1 flex flex-wrap gap-2">
                 <a href="/api/suscripcion/pagar?ciclo=mensual" className="inline-flex h-[42px] items-center rounded-full bg-teal px-[18px] text-sm font-medium text-white no-underline">
                   Pagar 1 mes
@@ -84,7 +92,7 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
                 ) : null}
               </div>
             )}
-            <span className="text-xs text-inv-muted">Tarjeta, PSE, Nequi, Bancolombia y más, con Wompi.</span>
+            <span className="text-xs text-inv-muted">{conWompi ? "Tarjeta, PSE, Nequi, Bancolombia y más, con Wompi." : "Pago con llave Bre-B desde la app de tu banco."}</span>
           </section>
         )}
         <Tarjeta delay={0.16}>
@@ -97,6 +105,20 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
           ))}
         </Tarjeta>
       </div>
+
+      {sus && esDueña && !conWompi && !sus.es_demo && (
+        <Tarjeta delay={0.13}>
+          <TituloTarjeta titulo="Pagar con llave" sub="Transfiere desde tu banco y cuéntanos. Lo aprobamos y tu mensualidad queda al día." />
+          <PagoConLlave
+            datos={cobro ?? null}
+            enRevision={(reportes ?? []).filter((r) => r.estado === "en_revision").length}
+            opciones={[
+              { valor: "mensualidad:1:", etiqueta: "1 mes", monto: precio?.mensual ?? sus.precio_mensual },
+              ...(precio?.anual ? [{ valor: "mensualidad:12:", etiqueta: "1 año", monto: precio.anual }] : []),
+            ] satisfies OpcionPago[]}
+          />
+        </Tarjeta>
+      )}
 
       {sus && listaPlanes.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -126,6 +148,20 @@ export default async function Suscripcion({ searchParams }: PageProps<"/ajustes/
               <Pildora tono={p.estado === "aprobado" ? "ok" : "warn"}>{p.estado}</Pildora>
             </div>
           ))}
+          {(reportes ?? []).length > 0 && (
+            <>
+              <span className="mt-2 text-sm font-medium">Pagos con llave reportados</span>
+              {(reportes ?? []).map((r) => (
+                <div key={r.id} className="flex items-center justify-between gap-3 border-t border-line py-2.5 text-sm">
+                  <span className="flex flex-col">
+                    <span className="font-medium">{formatoCOP(r.monto)} · {r.tipo === "subida" ? "cambio de plan" : r.meses === 12 ? "1 año" : "1 mes"}</span>
+                    <span className="text-xs text-muted">{formatoFecha(r.created_at.slice(0, 10))}{r.referencia ? ` · ref. ${r.referencia}` : ""}{r.estado === "rechazado" && r.nota ? ` · ${r.nota}` : ""}</span>
+                  </span>
+                  <Pildora tono={ESTADO_REPORTE[r.estado]?.tono ?? "warn"}>{ESTADO_REPORTE[r.estado]?.t ?? r.estado}</Pildora>
+                </div>
+              ))}
+            </>
+          )}
           {(cambios ?? []).length > 0 && (
             <>
               <span className="mt-2 text-sm font-medium">Cambios de plan</span>

@@ -211,3 +211,34 @@ export async function guardarConfigDian(_: EstadoForm, form: FormData): Promise<
   revalidatePath("/plataforma");
   return { ok: cfg.activo ? `Facturación electrónica activa en modo ${cfg.ambiente}.` : "Configuración guardada (inactiva)." };
 }
+
+// ---------------- Cobro con llave Bre-B ----------------
+export async function guardarCobroLlave(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const llave = String(form.get("llave_breb") ?? "").trim().slice(0, 80) || null;
+  const titular = String(form.get("titular") ?? "").trim().slice(0, 80) || null;
+  const instrucciones = String(form.get("instrucciones") ?? "").trim().slice(0, 300) || null;
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from("config_plataforma").update({ llave_breb: llave, titular, instrucciones, updated_at: new Date().toISOString() }).eq("id", 1);
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: llave ? "Llave guardada. Las joyerías ya la ven en Mensualidad." : "Se quitó la llave." };
+}
+
+export async function aprobarReportePago(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("aprobar_reporte_pago", { p_id: String(form.get("id") ?? "") });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: "Pago aprobado: la mensualidad quedó al día." };
+}
+
+export async function rechazarReportePago(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+  await exigirPlataforma();
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("rechazar_reporte_pago", { p_id: String(form.get("id") ?? ""), p_nota: String(form.get("nota") ?? "") });
+  if (error) return { error: error.message };
+  revalidatePath("/plataforma");
+  return { ok: "Pago rechazado. La joyería verá el motivo." };
+}

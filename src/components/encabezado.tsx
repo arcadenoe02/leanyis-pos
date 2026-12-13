@@ -5,7 +5,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { MODULOS } from "@/lib/permisos";
 import { Marca, type MarcaEmpresa } from "@/components/logo";
 
-const TITULOS_EXTRA: Record<string, string> = { "/plataforma": "Plataforma" };
+const TITULOS_EXTRA: Record<string, string> = { "/plataforma": "Plataforma", "/seguridad": "Seguridad" };
 
 export function tituloDeRuta(ruta: string) {
   if (TITULOS_EXTRA[ruta]) return TITULOS_EXTRA[ruta];

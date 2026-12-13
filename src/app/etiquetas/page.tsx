@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "Etiquetas QR" };
 export default async function Etiquetas({ searchParams }: PageProps<"/etiquetas">) {
   const s = await obtenerSesion();
   if (!s) redirect("/login");
+  if (s.equipo.estado !== "ok") redirect("/acceso");
   const { ids = "" } = (await searchParams) as Record<string, string>;
   const lista = ids.split(",").filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 120);
   const supabase = await crearClienteServidor();

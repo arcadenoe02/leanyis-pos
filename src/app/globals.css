@@ -264,3 +264,15 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 /* La barra superior cambia de alto al compactarse: sin anclaje de scroll para que no salte */
 html, body { overflow-anchor: none; }
+
+/* ---------- Acceso: candado y código del equipo ---------- */
+.candado {
+  display: grid; place-items: center; width: 72px; height: 72px; border-radius: 24px;
+  color: #3b2a06;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, transparent 40%), conic-gradient(from 210deg, #8a6514, #e8c75a, #fff1a8, #c9a227, #8a6514, #e8c75a, #8a6514);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 26px rgba(201, 162, 39, 0.35);
+}
+.codigo-equipo {
+  font: 500 28px/1.2 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: 0.16em;
+  padding: 10px 20px; border-radius: 18px; background: var(--chip); border: 1px solid var(--line);
+}

@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "Comprobante de taller" };
 export default async function ReciboTaller({ params }: PageProps<"/recibo/taller/[id]">) {
   const s = await obtenerSesion();
   if (!s) redirect("/login");
+  if (s.equipo.estado !== "ok") redirect("/acceso");
   const { id } = await params;
   const supabase = await crearClienteServidor();
   const { data: o } = await supabase.from("ordenes_taller")

@@ -19,7 +19,7 @@ export default async function Inicio() {
   const sesion = await exigirSesion();
   const supabase = await crearClienteServidor();
   const desde = `${hoyBogota()}T00:00:00-05:00`;
-  const [{ data: sedes }, { data: equipo }, { data: ventasHoy }, { data: separes }, { data: metal }, { count: pedidosNuevos }, { data: taller }, { data: cumple }, { count: disenosNuevos }] = await Promise.all([
+  const [{ data: sedes }, { data: equipo }, { data: ventasHoy }, { data: separes }, { data: metal }, { count: pedidosNuevos }, { data: taller }, { data: cumple }, { count: disenosNuevos }, { data: equiposAviso }] = await Promise.all([
     supabase.from("sedes").select("id, nombre, ciudad, activa").order("created_at"),
     supabase.from("perfiles").select("id, rol, sede_id, activo"),
     supabase.from("ventas").select("total, tipo, estado, sede_id").gte("created_at", desde).neq("estado", "anulada"),
@@ -29,7 +29,10 @@ export default async function Inicio() {
     supabase.from("ordenes_taller").select("estado, fecha_promesa").in("estado", ["recibida", "en_proceso", "lista"]),
     supabase.from("clientes").select("fecha_nacimiento").not("fecha_nacimiento", "is", null).limit(5000),
     supabase.from("disenos_tienda").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
+    supabase.from("dispositivos").select("estado, visto").or("estado.eq.pendiente,visto.eq.false"),
   ]);
+  const equiposPendientes = (equiposAviso ?? []).filter((e) => e.estado === "pendiente").length;
+  const equiposNuevos = (equiposAviso ?? []).filter((e) => e.estado === "aprobado" && !e.visto).length;
   const cumpleHoy = (cumple ?? []).filter((c) => (c.fecha_nacimiento as string).slice(5) === hoyBogota().slice(5)).length;
   const tallerListas = (taller ?? []).filter((o) => o.estado === "lista").length;
   const tallerAtrasadas = (taller ?? []).filter((o) => o.estado !== "lista" && o.fecha_promesa && o.fecha_promesa < hoyBogota()).length;
@@ -99,6 +102,12 @@ export default async function Inicio() {
         </Tarjeta>
         <Tarjeta delay={0.35}>
           <TituloTarjeta titulo="Pendientes" sub="Lo que necesita atención" />
+          {(sesion.perfil.rol === "superadmin" || sesion.perfil.rol === "admin") && (
+            <Link href="/ajustes/accesos" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline">
+              <span>Equipos esperando autorización{sesion.perfil.rol === "superadmin" && equiposNuevos ? ` · ${equiposNuevos} ingreso${equiposNuevos === 1 ? "" : "s"} desde equipo nuevo` : ""}</span>
+              <Pildora tono={equiposPendientes ? "warn" : "ok"}>{equiposPendientes}</Pildora>
+            </Link>
+          )}
           <Link href="/separe?f=vencidos" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Separes vencidos</span><Pildora tono={vencidos ? "bad" : "ok"}>{vencidos}</Pildora></Link>
           <Link href="/separe?f=por_vencer" className="flex items-center justify-between border-t border-line py-2.5 text-text no-underline"><span>Separes que vencen esta semana</span><Pildora tono={porVencer ? "warn" : "ok"}>{porVencer}</Pildora></Link>
           {sesion.perfil.rol !== "contador" && (<>

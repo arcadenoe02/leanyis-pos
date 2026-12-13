@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "Comprobante" };
 export default async function Recibo({ params }: PageProps<"/recibo/[id]">) {
   const s = await obtenerSesion();
   if (!s) redirect("/login");
+  if (s.equipo.estado !== "ok") redirect("/acceso");
   const { id } = await params;
   const supabase = await crearClienteServidor();
   const { data: v } = await supabase.from("ventas")

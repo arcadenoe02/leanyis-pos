@@ -11,13 +11,13 @@ begin
   raise exception 'FALLA: debía fallar: %', msg;
 end $$;
 reset role;
-select pg_temp.ok((select count(*) from productos where empresa_id = :D) = 8 and (select sum(cantidad) from stock where empresa_id = :D) = 52, 'demo con piezas y stock ficticios');
+select pg_temp.ok((select count(*) from productos where empresa_id = :D) = 20 and (select sum(cantidad) from stock where empresa_id = :D) = 87, 'demo con piezas y stock ficticios');
 select pg_temp.falla($$insert into perfiles (id, empresa_id, nombre, rol) values ('33333333-3333-4333-8333-333333333333', '00000000-0000-4000-8000-000000000001', 'x', 'superadmin')$$, 'el dueño no puede tener perfil en un cliente real');
 
 set role authenticated; set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select entrar_demo('asesor');
 select pg_temp.ok(mi_empresa() = :D and mi_rol() = 'asesor' and mi_sede() is not null, 'entra a la demo como asesor con sede');
-select pg_temp.ok((select count(*) from productos) = 8, 'en la demo solo ve piezas de la demo');
+select pg_temp.ok((select count(*) from productos) = 20, 'en la demo solo ve piezas de la demo');
 select pg_temp.ok((select count(*) from ventas where empresa_id = :E) = 0 and (select count(*) from clientes where empresa_id = :E) = 0, 'no ve datos de clientes reales desde la demo');
 select pg_temp.ok((select count(*) from sedes) = 2 and (select count(*) from perfiles) = 1, 'desde la demo no ve sedes ni equipo de clientes');
 select entrar_demo('contador');

@@ -282,3 +282,22 @@ html, body { overflow-anchor: none; }
   font: 500 28px/1.2 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: 0.16em;
   padding: 10px 20px; border-radius: 18px; background: var(--chip); border: 1px solid var(--line);
 }
+
+/* Barra dorada de navegación: aparece al instante al tocar un enlace */
+.barra-navegacion { position: fixed; top: 0; left: 0; z-index: 100; height: 3px; width: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, #8a6514, #e8c75a 40%, #fff1a8 55%, #c9a227); box-shadow: 0 0 10px rgba(232, 199, 90, 0.7); border-radius: 0 3px 3px 0; }
+.barra-navegacion.activa { opacity: 1; animation: barra-avanza 9s cubic-bezier(0.08, 0.8, 0.2, 1) forwards, barra-apaga 0.4s ease 14s forwards; }
+@keyframes barra-avanza { 0% { width: 0; } 8% { width: 30%; } 40% { width: 70%; } 100% { width: 92%; } }
+@keyframes barra-apaga { to { opacity: 0; } }
+
+/* Esqueletos de carga */
+.esqueleto { position: relative; overflow: hidden; background: var(--chip); border-radius: 14px; }
+.esqueleto::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); animation: esqueleto-brillo 1.3s ease-in-out infinite; }
+.dark .esqueleto::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
+@keyframes esqueleto-brillo { to { transform: translateX(100%); } }
+
+/* Giro de carga para botones */
+.giro { width: 15px; height: 15px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: giro 0.7s linear infinite; flex: none; }
+@keyframes giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .barra-navegacion.activa, .esqueleto::after { animation: none; } .barra-navegacion.activa { width: 60%; } }

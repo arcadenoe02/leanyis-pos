@@ -6,6 +6,7 @@ import { Encabezado } from "@/components/encabezado";
 import { Lampara } from "@/components/lampara-tema";
 import { Dock, Rail, type Accion } from "@/components/navegacion";
 import { MenuVista } from "@/components/plataforma/menu-vista";
+import { BarraNavegacion } from "@/components/navegando";
 import { Icono } from "@/components/ui";
 import { BotonTurno, type TurnoVivo } from "@/components/turno/boton-turno";
 import { AlertasEquipo, type AlertaEquipo } from "@/components/turno/alertas-equipo";
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="relative px-4 pb-[130px] pt-5">
+      <BarraNavegacion />
       <Encabezado
         empresa={sesion.empresa}
         acciones={

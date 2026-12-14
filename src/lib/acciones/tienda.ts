@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { exigirSesion } from "@/lib/sesion";
+import { NO_EN_DEMO, exigirSesion } from "@/lib/sesion";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarTienda, llavesWompi } from "@/lib/tienda";
@@ -168,6 +168,7 @@ export async function cambiarEstadoDiseno(_: EstadoForm, form: FormData): Promis
 export async function guardarPagosTienda(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const s = await exigirSesion();
   if (s.perfil.rol !== "superadmin") return { error: "Solo el superadministrador configura los pagos." };
+  if (s.esInvitadoDemo) return { error: NO_EN_DEMO };
   if (!s.puedeEscribir) return { error: SOLO_LECTURA };
   const v = (k: string) => String(form.get(k) ?? "").trim();
   const publica = v("llave_publica"), integridad = v("secreto_integridad"), eventos = v("secreto_eventos");
@@ -215,6 +216,7 @@ export async function subirFoto(form: FormData): Promise<{ error?: string; fotos
   try {
     const { s, p } = await piezaDeMiEmpresa(String(form.get("producto_id")));
     if (!s.puedeEscribir) return { error: SOLO_LECTURA };
+    if (s.esInvitadoDemo) return { error: NO_EN_DEMO };
     const archivo = form.get("foto");
     if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige una foto." };
     if (archivo.size > 3 * 1024 * 1024) return { error: "La foto pesa más de 3 MB." };

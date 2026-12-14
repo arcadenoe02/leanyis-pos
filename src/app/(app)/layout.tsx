@@ -58,8 +58,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               className="flex size-10 items-center justify-center rounded-full bg-icon-btn text-text no-underline">
               <Icono d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9.5 12l1.8 1.8L15 10" size={17} />
             </Link>
-            {sesion.esPlataforma ? (
-              <Link href="/plataforma/demo" aria-label="Salir de este carné de la demo" title="Cambiar de carné o volver a Plataforma"
+            {sesion.esPlataforma || sesion.esInvitadoDemo ? (
+              <Link href={sesion.esPlataforma ? "/plataforma/demo" : "/demo"} aria-label="Salir de este carné de la demo" title="Cambiar de carné o volver a Plataforma"
                 className="flex h-10 items-center gap-1.5 rounded-full bg-icon-btn px-3.5 text-sm text-text no-underline">
                 <Icono d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" size={14} /> Cambiar carné
               </Link>
@@ -92,6 +92,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         {sesion.esPlataforma && (
           <p className="m-0 mb-4 rounded-2xl bg-chip px-4 py-2.5 text-sm text-muted">
             Estás en la <strong className="font-medium text-text">empresa demo</strong> como {NOMBRE_ROL[rol]}. Los datos son ficticios; cambia de rol con el menú de la derecha.
+          </p>
+        )}
+        {sesion.esInvitadoDemo && (
+          <p className="m-0 mb-4 rounded-2xl bg-chip px-4 py-2.5 text-sm text-muted">
+            Estás en la <strong className="font-medium text-text">demo</strong> como {NOMBRE_ROL[rol]}. Los datos son de ejemplo: prueba todo con tranquilidad. Con «Cambiar carné» ves el sistema desde otro cargo.
           </p>
         )}
         <BannerSuscripcion sesion={sesion} />

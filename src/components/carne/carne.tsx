@@ -29,12 +29,12 @@ export type DatosCarne = {
 };
 
 /** Carné de ingreso con cinta, foto, nombre, cargo y holograma. */
-export function Carne({ datos, chico, retraso = 0, children }: { datos: DatosCarne; chico?: boolean; retraso?: number; children?: ReactNode }) {
+export function Carne({ datos, chico, grande, retraso = 0, children }: { datos: DatosCarne; chico?: boolean; grande?: boolean; retraso?: number; children?: ReactNode }) {
   return (
     <span className={`${css.colgante} ${css.entrada}`} style={{ animationDelay: `${retraso}s` } as CSSProperties}>
       <span className={css.cinta} aria-hidden />
       <span className={css.gancho} aria-hidden />
-      <span className={`${css.carne} ${chico ? css.chico : ""}`}>
+      <span className={`${css.carne} ${chico ? css.chico : ""} ${grande ? css.grande : ""}`}>
         <span className={css.cabeza}>
           <MonogramaEmpresa empresa={datos.empresa} size={28} />
           <span className="text-left">

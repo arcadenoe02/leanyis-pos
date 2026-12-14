@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { enviarCodigo, ingresarConApp, iniciarSesion, olvidarReciente, verificarCodigo } from "@/lib/acciones/auth";
-import { CARGO, Carne, estilosCarne } from "@/components/carne/carne";
+import { CARGO } from "@/components/carne/carne";
+import { CarruselCarnes, type ItemCarrusel } from "@/components/carne/carrusel";
 import { Boton, Campo } from "@/components/ui";
 import { MonogramaEmpresa } from "@/components/logo";
 import { NOMBRE_PLATAFORMA } from "@/lib/marca";
@@ -121,41 +122,26 @@ export function FormLogin({ recientes, empresa }: { recientes: PersonaReciente[]
   );
 
   if (!rol) {
+    const items: ItemCarrusel[] = [
+      ...recientes.map((p) => ({ clave: `p:${p.correo}:${p.rol}`, etiqueta: "Ingresar", quitable: true, datos: { nombre: p.nombre, cargo: CARGO[p.rol], sede: p.sede, foto: p.foto, empresa: p.empresa } })),
+      ...TARJETAS.map((t) => ({ clave: `r:${t.rol}`, etiqueta: "Ingresar", datos: { nombre: `Soy ${t.titulo}`, cargo: "Ingresar", sede: t.texto, empresa: empresaEquipo } })),
+    ];
+    const elegir = (clave: string) => {
+      if (clave.startsWith("r:")) { setRol(clave.slice(2) as Rol); return; }
+      const p = recientes.find((x) => `p:${x.correo}:${x.rol}` === clave);
+      if (p) { setRol(p.rol); setRecordado(p.i); }
+    };
+    const quitar = (clave: string) => {
+      const p = recientes.find((x) => `p:${x.correo}:${x.rol}` === clave);
+      if (p) quitando(async () => { await olvidarReciente(p.i); router.refresh(); });
+    };
     return (
-      <div className="flex flex-col gap-6">
-        {recientes.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1 text-center">
-              <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">¡Hola de nuevo!</h2>
-              <p className="m-0 text-sm text-muted">Toca tu carné para ingresar.</p>
-            </div>
-            <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2 max-[520px]:gap-x-3">
-              {recientes.map((p, n) => (
-                <span key={p.correo + p.i} className="relative">
-                  <button type="button" className={estilosCarne.boton} onClick={() => { setRol(p.rol); setRecordado(p.i); }} aria-label={`Ingresar como ${p.nombre}`}>
-                    <Carne datos={{ nombre: p.nombre, cargo: CARGO[p.rol], sede: p.sede, foto: p.foto, empresa: p.empresa }} chico retraso={0.07 * n + 0.05} />
-                  </button>
-                  <button type="button" className={estilosCarne.quitar} aria-label={`Quitar el carné de ${p.nombre} de este equipo`} title="Quitar de este equipo"
-                    onClick={() => quitando(async () => { await olvidarReciente(p.i); router.refresh(); })}>×</button>
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-        <section className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1 text-center">
-            <h2 className={`m-0 font-light tracking-[-0.01em] ${recientes.length ? "text-base text-muted" : "text-[22px]"}`}>{recientes.length ? "¿Eres otra persona? Elige tu cargo" : "¿Quién eres?"}</h2>
-            {!recientes.length && <p className="m-0 text-sm text-muted">Elige tu carné para ingresar.</p>}
-          </div>
-          <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2 max-[520px]:gap-x-3">
-            {TARJETAS.map((t, i) => (
-              <button key={t.rol} type="button" className={estilosCarne.boton} onClick={() => setRol(t.rol)} aria-label={`Soy ${t.titulo}`}>
-                <Carne datos={{ nombre: `Soy ${t.titulo}`, cargo: "Ingresar", sede: t.texto, empresa: empresaEquipo }}
-                  chico={recientes.length > 0} retraso={0.07 * i + (recientes.length ? 0.3 : 0.08)} />
-              </button>
-            ))}
-          </div>
-        </section>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1 text-center">
+          <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">{recientes.length ? "¡Hola de nuevo!" : "¿Quién eres?"}</h2>
+          <p className="m-0 text-sm text-muted">Busca tu carné y tócalo para ingresar.</p>
+        </div>
+        <CarruselCarnes items={items} onElegir={elegir} onQuitar={quitar} />
         <button type="button" onClick={() => { setRol("mideas"); setMetodo("clave"); }} className="self-center border-0 bg-transparent text-xs text-muted underline-offset-4 hover:text-text hover:underline">
           Soy de M-Ideas
         </button>

@@ -56,6 +56,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               className="flex size-10 items-center justify-center rounded-full bg-icon-btn text-text no-underline">
               <Icono d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9.5 12l1.8 1.8L15 10" size={17} />
             </Link>
+            {sesion.esPlataforma ? (
+              <Link href="/plataforma/demo" aria-label="Salir de este carné de la demo" title="Cambiar de carné o volver a Plataforma"
+                className="flex h-10 items-center gap-1.5 rounded-full bg-icon-btn px-3.5 text-sm text-text no-underline">
+                <Icono d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" size={14} /> Cambiar carné
+              </Link>
+            ) : (
             <form action={cerrarSesion}>
               <button
                 type="submit"
@@ -72,6 +78,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 <Icono d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" size={14} />
               </button>
             </form>
+            )}
           </>
         }
       />

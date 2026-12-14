@@ -7,7 +7,7 @@ import { z } from "zod";
 import { esPlataformaAdmin } from "@/lib/sesion";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { COOKIE_DEMO, ROLES_DEMO, anotarUso, crearInvitacion, cuentaInvitado, invitacionValida, type RolDemo } from "@/lib/demo-invitados";
+import { CODIGO_DEMO, CORREO_DEMO, COOKIE_DEMO, ROLES_DEMO, anotarUso, crearInvitacion, cuentaInvitado, invitacionValida, type RolDemo } from "@/lib/demo-invitados";
 import type { EstadoForm } from "@/lib/acciones/auth";
 
 const URL_APP = () => (process.env.NEXT_PUBLIC_APP_URL ?? "https://leanyis-pos--leanyis.us-east4.hosted.app").trim().replace(/\/$/, "");
@@ -29,10 +29,12 @@ export async function revocarInvitacionDemo(id: string) {
   revalidatePath("/plataforma");
 }
 
-/** Quien tiene el enlace entra a la demo con el rol elegido, sin correo. */
-export async function entrarDemoInvitado(token: string, rol: string) {
+/** Quien tiene el enlace entra a la demo con el rol elegido y el correo y código de prueba. */
+export async function entrarDemoInvitado(token: string, rol: string, correo: string, codigo: string): Promise<{ error?: string }> {
   const inv = await invitacionValida(token);
   if (!inv) redirect("/demo/vencido");
+  if (correo.trim().toLowerCase() !== CORREO_DEMO) return { error: `En la demo el correo es ${CORREO_DEMO}.` };
+  if (codigo.trim() !== CODIGO_DEMO) return { error: `Código incorrecto. En la demo el código es ${CODIGO_DEMO}.` };
   if (!ROLES_DEMO.includes(rol as RolDemo)) redirect(`/demo/${token}`);
   const email = await cuentaInvitado(rol as RolDemo);
   const { data: enlace } = await crearClienteAdmin().auth.admin.generateLink({ type: "magiclink", email });

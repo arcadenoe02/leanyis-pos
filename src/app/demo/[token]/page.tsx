@@ -33,11 +33,11 @@ export default async function DemoInvitado({ params, searchParams }: PageProps<"
             {error && <p role="alert" className="m-0 rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad-fg">No se pudo abrir la demo. Intenta de nuevo.</p>}
             <div className="flex flex-col gap-1 text-center">
               <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">¡Hola, {inv.nombre}! Elige con quién entras</h2>
-              <p className="m-0 text-sm text-muted">Es una joyería de ejemplo con datos ficticios. Prueba cada cargo: cada uno ve el sistema distinto.</p>
+              <p className="m-0 text-sm text-muted">Es una joyería de ejemplo con datos ficticios. Elige un carné e ingresa con <strong className="font-medium text-text">demo@prueba.com</strong> y el código <strong className="font-medium text-text">123456</strong>.</p>
             </div>
             <DemoInvitadoCarrusel token={token} items={ROLES.map((r) => ({
               clave: `demo:${r.rol}`, etiqueta: "Entrar a la demo",
-              datos: { nombre: r.nombre, cargo: r.cargo, sede: r.texto, empresa: { nombre: "Joyería Demo", slug: "demo" } },
+              datos: { nombre: r.nombre, cargo: r.cargo, sede: r.texto, foto: `/demo/avatares/${r.rol}.svg`, empresa: { nombre: "Joyería Demo", slug: "demo" } },
             }))} />
           </>
         )}

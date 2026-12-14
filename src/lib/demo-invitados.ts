@@ -5,6 +5,9 @@ import { crearClienteAdmin } from "@/lib/supabase/admin";
 export type RolDemo = "superadmin" | "admin" | "asesor" | "contador";
 export const ROLES_DEMO: RolDemo[] = ["superadmin", "admin", "asesor", "contador"];
 export const COOKIE_DEMO = "demo_inv";
+/** Datos de ingreso de prueba: solo sirven en la página de la demo con un enlace válido. */
+export const CORREO_DEMO = "demo@prueba.com";
+export const CODIGO_DEMO = "123456";
 const NOMBRES: Record<RolDemo, string> = {
   superadmin: "Valentina Ortiz", admin: "Andrés Mejía", asesor: "Camila Rojas", contador: "Julián Pardo",
 };
@@ -50,7 +53,7 @@ export async function cuentaInvitado(rol: RolDemo): Promise<string> {
   const { data: sede } = rol === "superadmin" ? { data: null } :
     await admin.from("sedes").select("id").eq("empresa_id", demo.id).eq("activa", true).order("created_at").limit(1).maybeSingle();
   const { error: ep } = await admin.from("perfiles").upsert({
-    id: userId, empresa_id: demo.id, nombre: NOMBRES[rol], rol, sede_id: sede?.id ?? null, activo: true,
+    id: userId, empresa_id: demo.id, nombre: NOMBRES[rol], rol, sede_id: sede?.id ?? null, activo: true, foto: `/demo/avatares/${rol}.svg`,
   });
   if (ep) throw new Error(ep.message);
   return email;

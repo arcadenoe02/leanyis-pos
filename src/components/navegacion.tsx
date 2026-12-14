@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRutaVisible } from "@/components/navegando";
 import { useEffect, useRef, useState } from "react";
 import type { Modulo } from "@/lib/permisos";
 import { Icono } from "@/components/ui";
@@ -10,7 +10,7 @@ const activo = (ruta: string, m: Pick<Modulo, "ruta">) => ruta === m.ruta || rut
 
 /** Barra lateral flotante (en móvil pasa debajo de la cabecera). */
 export function Rail({ modulos }: { modulos: Pick<Modulo, "id" | "ruta" | "etiqueta" | "icono">[] }) {
-  const ruta = usePathname();
+  const { ruta } = useRutaVisible();
   if (!modulos.length) return null;
   const i = modulos.findIndex((m) => activo(ruta, m));
   return (
@@ -46,7 +46,7 @@ export type Accion = { etiqueta: string; ruta: string; icono: string };
 
 /** Dock inferior oscuro con botón + de acciones rápidas. */
 export function Dock({ modulos, acciones }: { modulos: Pick<Modulo, "id" | "ruta" | "etiqueta">[]; acciones: Accion[] }) {
-  const ruta = usePathname();
+  const { ruta } = useRutaVisible();
   const [abierto, setAbierto] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 

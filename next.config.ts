@@ -10,6 +10,8 @@ const origenesPermitidos = [...new Set(["leanyis-pos--leanyis.us-east4.hosted.ap
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: { allowedOrigins: origenesPermitidos, bodySizeLimit: "4mb" }, // fotos de piezas (ya reducidas en el navegador)
+    // Guarda en el navegador las secciones ya visitadas para volver a ellas sin esperar (las acciones las refrescan)
+    staleTimes: { dynamic: 30, static: 300 },
   },
   turbopack: {
     rules: {

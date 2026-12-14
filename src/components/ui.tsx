@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -27,22 +27,7 @@ export function TituloTarjeta({ titulo, sub, children }: { titulo: string; sub?:
   );
 }
 
-type Variante = "primario" | "fantasma" | "oscuro" | "peligro";
-const VARIANTES: Record<Variante, string> = {
-  primario: "border-0 bg-teal text-white font-medium hover:bg-teal-hover",
-  fantasma: "border border-ghost-border bg-ghost text-text hover:bg-chip",
-  oscuro: "border-0 bg-av text-av-text font-medium",
-  peligro: "border-0 bg-bad-bg text-bad-fg font-medium",
-};
-
-export function Boton({ variante = "primario", className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante }) {
-  return (
-    <button
-      {...props}
-      className={cx("inline-flex h-[42px] items-center justify-center gap-2 rounded-full px-[18px] text-sm transition-colors", VARIANTES[variante], className)}
-    />
-  );
-}
+export { Boton } from "@/components/boton";
 
 export function Campo({ etiqueta, icono, className, ...props }: InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; icono?: string }) {
   return (

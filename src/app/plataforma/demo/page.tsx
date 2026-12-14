@@ -3,8 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Encabezado } from "@/components/encabezado";
 import { Lampara } from "@/components/lampara-tema";
-import { Carne, estilosCarne } from "@/components/carne/carne";
-import { entrarDemo } from "@/lib/acciones/demo";
+import { DemoCarrusel } from "@/components/plataforma/demo-carrusel";
 import { esPlataformaAdmin } from "@/lib/sesion";
 
 export const metadata: Metadata = { title: "Entrar a la demo" };
@@ -31,15 +30,7 @@ export default async function EntrarDemo({ searchParams }: PageProps<"/plataform
           <h2 className="m-0 text-[22px] font-light tracking-[-0.01em]">¿Con qué carné entras?</h2>
           <p className="m-0 text-sm text-muted">Datos de prueba, sin información de clientes reales. Puedes cambiar de rol desde el menú flotante.</p>
         </div>
-        <div className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2 max-[520px]:gap-x-3">
-          {ROLES.map((r, i) => (
-            <form key={r.rol} action={entrarDemo.bind(null, r.rol)}>
-              <button type="submit" className={estilosCarne.boton} aria-label={`Entrar a la demo como ${r.titulo}`}>
-                <Carne datos={{ nombre: r.titulo, cargo: "Entrar a la demo", sede: r.texto, empresa: EMPRESA_DEMO }} retraso={0.07 * i + 0.08} />
-              </button>
-            </form>
-          ))}
-        </div>
+        <DemoCarrusel items={ROLES.map((r) => ({ clave: `demo:${r.rol}`, etiqueta: "Entrar a la demo", datos: { nombre: r.titulo, cargo: "Demo", sede: r.texto, empresa: EMPRESA_DEMO } }))} />
         <Link href="/plataforma" className="self-center text-sm text-muted no-underline hover:text-text">← Volver a Plataforma</Link>
       </main>
     </div>

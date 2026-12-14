@@ -40,6 +40,25 @@ function CodigoSeis({ autoFocus }: { autoFocus?: boolean }) {
   );
 }
 
+/** Contraseña con ojito para verla mientras se escribe. */
+function CampoClave() {
+  const [ver, setVer] = useState(false);
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-xs text-muted">Contraseña</span>
+      <span className="flex h-11 items-center gap-2.5 rounded-full border border-borde bg-input pl-4 pr-1.5 transition-[border-color,box-shadow] focus-within:border-teal focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--teal)_16%,transparent)]">
+        <span className="flex text-muted"><SVG d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" size={16} /></span>
+        <input name="password" type={ver ? "text" : "password"} autoComplete="current-password" required placeholder="••••••••"
+          className="min-w-0 flex-1 border-0 bg-transparent text-sm text-text outline-none placeholder:text-muted" />
+        <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? "Ocultar contraseña" : "Ver contraseña"} aria-pressed={ver} title={ver ? "Ocultar contraseña" : "Ver contraseña"}
+          className="flex size-8 flex-none items-center justify-center rounded-full border-0 bg-transparent text-muted hover:bg-chip hover:text-text">
+          <SVG d={ver ? "M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A9.7 9.7 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3 4.2M6.2 6.2A13 13 0 0 0 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 4.3-1" : "M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"} size={18} />
+        </button>
+      </span>
+    </label>
+  );
+}
+
 function Error({ texto }: { texto?: string }) {
   return texto ? <p role="alert" className="m-0 rounded-2xl bg-bad-bg px-4 py-2.5 text-sm text-bad-fg">{texto}</p> : null;
 }
@@ -226,7 +245,7 @@ export function FormLogin({ recientes, empresa }: { recientes: PersonaReciente[]
         <form action={entrarClave} className="flex flex-col gap-4">
           <input type="hidden" name="rol" value={rolForm} />
           {CampoCorreo({})}
-          <Campo etiqueta="Contraseña" name="password" type="password" autoComplete="current-password" required placeholder="••••••••" icono="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
+          <CampoClave />
           <Error texto={clave?.error} />
           {rol !== "mideas" && <Marcar />}
           <Boton type="submit" disabled={entrandoClave}>{entrandoClave ? "Ingresando…" : "Ingresar"}</Boton>

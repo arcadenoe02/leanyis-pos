@@ -7,6 +7,9 @@ import { Lampara } from "@/components/lampara-tema";
 import { Dock, Rail, type Accion } from "@/components/navegacion";
 import { MenuVista } from "@/components/plataforma/menu-vista";
 import { Icono } from "@/components/ui";
+import { BotonTurno, type TurnoVivo } from "@/components/turno/boton-turno";
+import { AlertasEquipo, type AlertaEquipo } from "@/components/turno/alertas-equipo";
+import { crearClienteServidor } from "@/lib/supabase/server";
 import { cerrarSesion } from "@/lib/acciones/auth";
 import { modulosDe, NOMBRE_ROL, puedeVer } from "@/lib/permisos";
 import { esPlataformaAdmin, obtenerSesion } from "@/lib/sesion";
@@ -33,6 +36,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const mods = modulosDe(rol);
   const dock = mods.filter((m) => m.lugar === "dock").map(({ id, ruta, etiqueta }) => ({ id, ruta, etiqueta: id === "equipo" && rol === "asesor" ? "Mi turno" : etiqueta }));
   const rail = mods.filter((m) => m.lugar === "rail").map(({ id, ruta, etiqueta, icono }) => ({ id, ruta, etiqueta, icono }));
+  const supabase = await crearClienteServidor();
+  const [{ data: turnoVivo }, { data: alertas }] = await Promise.all([
+    rol === "asesor" ? supabase.rpc("mi_turno_en_vivo") : Promise.resolve({ data: null }),
+    rol === "superadmin" || rol === "admin"
+      ? supabase.from("alertas_equipo").select("id, tipo, mensaje, motivo, created_at").eq("vista", false).order("created_at", { ascending: false }).limit(5)
+      : Promise.resolve({ data: null }),
+  ]);
   const acciones = ACCIONES.filter((a) => puedeVer(rol, a.modulo)).map(({ etiqueta, ruta, icono }) => ({ etiqueta, ruta, icono }));
 
   return (
@@ -76,9 +86,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </p>
         )}
         <BannerSuscripcion sesion={sesion} />
+        {alertas && <AlertasEquipo alertas={alertas as AlertaEquipo[]} />}
         {children}
       </main>
       {sesion.esPlataforma && <MenuVista rolActual={rol} />}
+      {turnoVivo && <BotonTurno turno={turnoVivo as TurnoVivo} nombre={sesion.perfil.nombre} />}
       <Dock modulos={dock} acciones={sesion.puedeEscribir ? acciones : []} />
     </div>
   );

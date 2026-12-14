@@ -1,0 +1,115 @@
+/* ---------- Botón flotante ---------- */
+.boton {
+  --c: #10a36c;
+  position: fixed; right: 20px; bottom: 24px; z-index: 30;
+  display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; cursor: pointer;
+  background: rgba(38, 42, 41, 0.9); color: #f2f4f3; backdrop-filter: blur(24px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28), 0 0 0 0 color-mix(in srgb, var(--c) 40%, transparent);
+  font-size: 14px; transition: transform 0.2s, box-shadow 0.3s;
+  animation: entra 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.boton:hover { transform: translateY(-2px); }
+.boton:disabled { opacity: 0.8; cursor: progress; }
+.fuera { --c: #c9a45c; animation: entra 0.6s both, llamar 2.4s ease-in-out 1s infinite; }
+.turno { --c: #10a36c; }
+.almuerzo { --c: #e79b3c; }
+.break { --c: #4fb3d9; }
+.anillo {
+  position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff;
+  background: conic-gradient(var(--c) calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.14) 0);
+}
+.anillo::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #232726; }
+.anillo > svg { position: relative; }
+.texto { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) { .boton { right: auto; left: 12px; bottom: 92px; height: 48px; } .anillo { width: 36px; height: 36px; } }
+@keyframes entra { from { opacity: 0; transform: translateY(20px) scale(0.9); } }
+@keyframes llamar { 50% { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28), 0 0 0 10px color-mix(in srgb, var(--c) 0%, transparent); } 0%, 100% { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28), 0 0 0 0 color-mix(in srgb, var(--c) 45%, transparent); } }
+
+/* ---------- Hojas y diálogos ---------- */
+.fondo {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: flex-end; padding: 20px;
+  background: rgba(10, 14, 13, 0.35); backdrop-filter: blur(4px); animation: aparecer 0.25s ease both;
+}
+.hoja {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 16px; width: min(420px, 100%);
+  margin-bottom: 64px; padding: 22px; border-radius: 30px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45);
+  animation: subir 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@media (max-width: 860px) {
+  .fondo { justify-content: center; padding: 0; }
+  .hoja { width: 100%; margin: 0; border-radius: 28px 28px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+}
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes subir { from { opacity: 0; transform: translateY(30px) scale(0.98); } }
+
+.opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.opcion {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px 14px; border-radius: 22px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--text); cursor: pointer; transition: transform 0.15s, background 0.2s;
+}
+.opcion:hover:not(:disabled) { transform: translateY(-2px); background: var(--surface); }
+.opcion:disabled { opacity: 0.45; cursor: not-allowed; }
+.opcion strong { font-size: 14px; font-weight: 500; }
+.opcion small { font-size: 11px; color: var(--muted); text-align: center; }
+.opIcono { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.opAlmuerzo { background: linear-gradient(135deg, #f2b45a, #d9822b); }
+.opBreak { background: linear-gradient(135deg, #6fcbe9, #2f93bd); }
+.opSalida { background: linear-gradient(135deg, #4a5553, #262c2b); }
+
+.linea { position: relative; height: 10px; border-radius: 999px; background: var(--chip); overflow: visible; }
+.lineaHecha { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, #0b7a52, #19b27a); }
+.lineaPausa { position: absolute; top: 0; bottom: 0; border-radius: 999px; min-width: 4px; }
+.lineaAlarma { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; background: #c9a45c; }
+.lineaAhora { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; border: 3px solid #10a36c; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+
+.advertencia { margin: 0; padding: 12px 14px; border-radius: 18px; font-size: 14px; background: var(--warn-bg, #fff3dc); color: var(--warn-fg, #7a4b00); }
+.chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font-size: 13px; cursor: pointer; }
+.chipActivo { background: var(--teal); border-color: var(--teal); color: #fff; }
+.confirmar {
+  height: 44px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer; color: #fff; font-size: 14px; font-weight: 500;
+  background: linear-gradient(135deg, #0b7a52, #19b27a); box-shadow: 0 10px 24px -10px rgba(16, 163, 108, 0.7);
+}
+.confirmar:disabled { opacity: 0.5; cursor: not-allowed; }
+.secundario { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 14px; cursor: pointer; }
+.error { font-size: 13px; color: var(--bad-fg, #b3261e); }
+
+.alarmaFila { display: grid; grid-template-columns: 1fr 1fr 36px; gap: 8px; }
+.alarmaFila select, .alarmaFila input { height: 40px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 14px; }
+.alarmaFila button { display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--chip); color: var(--muted); cursor: pointer; }
+
+/* Bienvenida */
+.bienvenida { gap: 12px; }
+.brillo {
+  position: absolute; inset: -60% -20% auto; height: 220px; z-index: 0; pointer-events: none; opacity: 0.5; filter: blur(40px);
+  background: conic-gradient(from 90deg, rgba(16, 163, 108, 0.6), rgba(201, 164, 92, 0.6), rgba(16, 163, 108, 0.6));
+  animation: girar 12s linear infinite;
+}
+.bienvenida > :not(.brillo) { position: relative; }
+.deseo { margin: 0; padding: 14px 16px; border-radius: 18px; font-size: 15px; line-height: 1.45; background: linear-gradient(135deg, rgba(16, 163, 108, 0.1), rgba(201, 164, 92, 0.14)); border: 1px solid rgba(201, 164, 92, 0.35); }
+
+/* Alarma */
+.alarma { align-items: center; text-align: center; }
+.campana { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #e2c27f, #b88a3c); animation: sacudir 1.2s ease-in-out 3; }
+@keyframes sacudir { 10%, 30% { transform: rotate(-12deg); } 20%, 40% { transform: rotate(12deg); } 50% { transform: none; } }
+
+/* ---------- Pausa a pantalla completa ---------- */
+.pausa {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; color: #f4f1ea;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(44, 59, 57, 0.96), rgba(13, 19, 18, 0.97)); backdrop-filter: blur(8px);
+  animation: aparecer 0.4s ease both;
+}
+.pausaCaja { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.pausaRing {
+  display: grid; place-items: center; width: 180px; height: 180px; border-radius: 50%;
+  background: conic-gradient(#c9a45c calc(var(--p, 0) * 360deg), rgba(255, 255, 255, 0.1) 0);
+  animation: respirar 5s ease-in-out infinite;
+}
+.pausaIcono { display: grid; place-items: center; width: 160px; height: 160px; border-radius: 50%; background: #16201f; }
+.pausaReloj { font-size: 56px; font-weight: 200; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.volver { margin-top: 8px; height: 50px; padding: 0 28px; border: 0; border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 500; color: #fff; background: linear-gradient(135deg, #0b7a52, #19b27a); box-shadow: 0 14px 34px -12px rgba(16, 163, 108, 0.8); }
+@keyframes respirar { 50% { transform: scale(1.04); } }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { .boton, .fuera, .brillo, .campana, .pausaRing { animation: none; } }

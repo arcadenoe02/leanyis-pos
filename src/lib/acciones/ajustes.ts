@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { exigirSesion } from "@/lib/sesion";
+import { NO_EN_DEMO, exigirSesion } from "@/lib/sesion";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { EstadoForm } from "@/lib/acciones/auth";
@@ -87,6 +87,7 @@ const esquemaUsuario = z.object({
 /** Crea el acceso y el perfil. Devuelve una contraseña temporal para entregar a la persona. */
 export async function crearUsuario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const s = await exigirSuperadmin();
+  if (s.esInvitadoDemo) return { error: NO_EN_DEMO };
   if (!s.puedeEscribir) return { error: SOLO_LECTURA };
   const r = esquemaUsuario.safeParse(Object.fromEntries(form));
   if (!r.success) return { error: r.error.issues[0]?.message };
@@ -119,6 +120,7 @@ const esquemaCambio = z.object({
 
 export async function actualizarUsuario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const s = await exigirSuperadmin();
+  if (s.esInvitadoDemo) return { error: NO_EN_DEMO };
   if (!s.puedeEscribir) return { error: SOLO_LECTURA };
   const r = esquemaCambio.safeParse(Object.fromEntries(form));
   if (!r.success) return { error: r.error.issues[0]?.message };

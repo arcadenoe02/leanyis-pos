@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import QRCode from "qrcode";
-import { exigirSesion } from "@/lib/sesion";
+import { NO_EN_DEMO, exigirSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { nuevoSecreto, urlOtpauth, verificarTotp } from "@/lib/totp";
@@ -94,6 +94,7 @@ export async function quitarAutenticador(): Promise<EstadoForm> {
 // ---------------- Foto del carné ----------------
 export async function subirMiFoto(form: FormData): Promise<{ error?: string; foto?: string }> {
   const s = await exigirSesion();
+  if (s.esInvitadoDemo) return { error: NO_EN_DEMO };
   const archivo = form.get("foto");
   if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige una foto." };
   if (archivo.size > 2 * 1024 * 1024) return { error: "La foto pesa más de 2 MB." };

@@ -13,6 +13,7 @@ import { esPlataformaAdmin } from "@/lib/sesion";
 import { enlaceWhatsApp } from "@/lib/formato";
 import { NOMBRE_PLATAFORMA } from "@/lib/marca";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
+import { crearInvitacionDemo, revocarInvitacionDemo } from "@/lib/acciones/demo-invitados";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Plataforma" };
@@ -40,9 +41,10 @@ export default async function Plataforma() {
   const { data: superadmins } = await admin.from("perfiles").select("id, empresa_id, nombre").eq("rol", "superadmin");
   const { data: conLlave } = await admin.from("credenciales_dian").select("empresa_id");
   const tieneLlave = new Set((conLlave ?? []).map((c) => c.empresa_id));
-  const [{ data: cobro }, { data: porRevisar }] = await Promise.all([
+  const [{ data: cobro }, { data: porRevisar }, { data: invitaciones }] = await Promise.all([
     admin.from("config_plataforma").select("llave_breb, titular, instrucciones").eq("id", 1).maybeSingle(),
     admin.from("reportes_pago").select("id, empresa_id, tipo, meses, plan_id, monto, referencia, comprobante, created_at, empresas(nombre)").eq("estado", "en_revision").order("created_at"),
+    admin.from("invitaciones_demo").select("id, nombre, expira_at, revocada, usos, ultimo_uso").eq("revocada", false).gt("expira_at", new Date().toISOString()).order("created_at", { ascending: false }),
   ]);
   const comprobantes = new Map(await Promise.all((porRevisar ?? []).filter((r) => r.comprobante).map(async (r) =>
     [r.id, (await admin.storage.from("comprobantes").createSignedUrl(r.comprobante as string, 3600)).data?.signedUrl ?? null] as const)));
@@ -209,6 +211,27 @@ export default async function Plataforma() {
             </Tarjeta>
           );
         })}
+
+        <Tarjeta delay={0.26}>
+          <TituloTarjeta titulo="Invitar a ver la demo" sub="Crea un enlace para un cliente: elige un carné y entra a la joyería de ejemplo sin correo ni contraseña. No ve tu panel ni datos reales." />
+          <FormAccion accion={crearInvitacionDemo} boton="Crear enlace">
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+              <Campo etiqueta="Para quién" name="nombre" required placeholder="Leidy de Leanyis" />
+              <Campo etiqueta="Días que dura" name="dias" type="number" min="1" max="60" defaultValue="7" />
+            </div>
+          </FormAccion>
+          {(invitaciones ?? []).map((v) => (
+            <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-2.5 text-sm">
+              <span className="flex flex-col">
+                <span className="font-medium">{v.nombre}</span>
+                <span className="text-xs text-muted">Vence el {formatoFecha(v.expira_at.slice(0, 10))} · {v.usos ? `abierto ${v.usos} ${v.usos === 1 ? "vez" : "veces"}` : "aún no lo abre"}</span>
+              </span>
+              <form action={revocarInvitacionDemo.bind(null, v.id)}>
+                <button type="submit" className="h-9 rounded-full border border-line bg-transparent px-3.5 text-sm text-text hover:bg-chip">Desactivar</button>
+              </form>
+            </div>
+          ))}
+        </Tarjeta>
 
         <Tarjeta delay={0.28}>
           <TituloTarjeta titulo="Cobro con llave Bre-B" sub="Las joyerías pagan la mensualidad a esta llave desde su banco y tú apruebas cada pago arriba." />

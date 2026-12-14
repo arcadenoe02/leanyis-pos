@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { exigirSesion } from "@/lib/sesion";
+import { NO_EN_DEMO, exigirSesion } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import type { EstadoForm } from "@/lib/acciones/auth";
@@ -35,6 +35,7 @@ export async function cancelarCambioPlan(): Promise<EstadoForm> {
 export async function reportarPago(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const s = await exigirSesion();
   if (s.perfil.rol !== "superadmin") return { error: "Solo el superadministrador reporta pagos." };
+  if (s.esInvitadoDemo) return { error: NO_EN_DEMO };
   const [tipo, meses, plan] = String(form.get("opcion") ?? "mensualidad:1:").split(":");
   const referencia = String(form.get("referencia") ?? "").trim();
   const archivo = form.get("comprobante");

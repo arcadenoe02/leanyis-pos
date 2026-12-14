@@ -22,7 +22,9 @@ export type Sesion = {
   userId: string;
   email: string;
   perfil: { id: string; nombre: string; rol: Rol; sede_id: string | null; empresa_id: string; foto: string | null };
-  empresa: { id: string; nombre: string; slug: string; jornada_semanal_horas: number };
+  empresa: { id: string; nombre: string; slug: string; jornada_semanal_horas: number; es_demo: boolean };
+  /** Invitado a la demo (cliente que la está probando con un enlace) */
+  esInvitadoDemo: boolean;
   sede: { id: string; nombre: string } | null;
   suscripcion: Suscripcion | null;
   puedeEscribir: boolean;
@@ -38,7 +40,7 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
   if (!user) return null;
 
   const [{ data: perfil }, { data: plataforma }] = await Promise.all([
-    supabase.from("perfiles").select("id, nombre, rol, sede_id, empresa_id, activo, foto, empresas(id, nombre, slug, jornada_semanal_horas), sedes(id, nombre)").eq("id", user.id).maybeSingle(),
+    supabase.from("perfiles").select("id, nombre, rol, sede_id, empresa_id, activo, foto, empresas(id, nombre, slug, jornada_semanal_horas, es_demo), sedes(id, nombre)").eq("id", user.id).maybeSingle(),
     supabase.from("plataforma_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
   if (!perfil || !perfil.activo) return null;
@@ -47,9 +49,10 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
   const { data: estado } = await supabase.rpc("estado_de_suscripcion", { p_empresa: perfil.empresa_id });
   const estadoFinal = (sus?.estado ?? estado ?? "solo_lectura") as EstadoSuscripcion;
 
-  // Equipo desde el que entra (el dueño de la plataforma, en la demo, no se controla)
+  // Equipo desde el que entra (en la demo no se controla: ni el dueño ni los invitados)
+  const enDemo = !!(perfil.empresas as unknown as { es_demo?: boolean } | null)?.es_demo;
   let equipo: Sesion["equipo"] = { estado: "ok", codigo: null, id: null };
-  if (!plataforma) {
+  if (!plataforma && !enDemo) {
     const llave = await llaveEquipo();
     if (!llave) {
       equipo = { estado: perfil.rol === "asesor" ? "sin_llave" : "ok", codigo: null, id: null };
@@ -71,6 +74,7 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
     suscripcion: sus ? { ...sus, estado: estadoFinal } : null,
     puedeEscribir: ESTADOS_ESCRITURA.includes(estadoFinal),
     esPlataforma: !!plataforma,
+    esInvitadoDemo: enDemo && !plataforma,
     equipo,
   };
 });
@@ -96,3 +100,6 @@ export async function esPlataformaAdmin() {
   const { data } = await supabase.from("plataforma_admins").select("user_id").eq("user_id", user.id).maybeSingle();
   return !!data;
 }
+
+/** En la demo, los invitados no pueden hacer cosas que salgan del sistema (correos, llaves, archivos). */
+export const NO_EN_DEMO = "Esto no está disponible en la demo. En tu cuenta real sí funciona.";

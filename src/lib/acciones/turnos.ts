@@ -85,3 +85,30 @@ export async function corregirTurno(_: EstadoForm, form: FormData): Promise<Esta
   revalidatePath("/equipo");
   return { ok: "Turno guardado." };
 }
+
+// ---------------- Turno en vivo (botón flotante) ----------------
+type Resultado = { ok?: boolean; error?: string; datos?: unknown };
+async function llamar(fn: string, args: Record<string, unknown> = {}): Promise<Resultado> {
+  await exigirSesion();
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) return { error: limpiar(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: true, datos: data };
+}
+
+export async function iniciarMiTurno(): Promise<Resultado> {
+  const sede = (await cookies()).get("sede")?.value || null;
+  return llamar("marcar_entrada", { p_sede: sede, p_origen: "manual" });
+}
+export async function iniciarPausa(tipo: "almuerzo" | "break") { return llamar("iniciar_pausa", { p_tipo: tipo }); }
+export async function terminarPausa() { return llamar("terminar_pausa"); }
+export async function salirDelTurno(motivo: string) { return llamar("salir_del_turno", { p_motivo: motivo.slice(0, 300) }); }
+export async function guardarAlarmas(alarmas: { tipo: "almuerzo" | "break"; hora: string }[]) {
+  return llamar("programar_alarmas", { p_alarmas: alarmas.slice(0, 6) });
+}
+export async function marcarAlertasVistas(ids: string[]) {
+  const r = z.array(z.string().uuid()).max(50).safeParse(ids);
+  if (!r.success) return { error: "Alertas no válidas" };
+  return llamar("marcar_alertas_vistas", { p_ids: r.data });
+}

@@ -31,7 +31,13 @@ export async function revocarInvitacionDemo(id: string) {
 
 /** Quien tiene el enlace entra a la demo con el rol elegido y el correo y código de prueba. */
 export async function entrarDemoInvitado(token: string, rol: string, correo: string, codigo: string): Promise<{ error?: string }> {
-  const inv = await invitacionValida(token);
+  let inv: Awaited<ReturnType<typeof invitacionValida>>;
+  try {
+    inv = await invitacionValida(token);
+  } catch (e) {
+    console.error("[demo]", e);
+    return { error: "El sistema no responde en este momento. Espera un minuto e intenta de nuevo." };
+  }
   if (!inv) redirect("/demo/vencido");
   if (correo.trim().toLowerCase() !== CORREO_DEMO) return { error: `En la demo el correo es ${CORREO_DEMO}.` };
   if (codigo.trim() !== CODIGO_DEMO) return { error: `Código incorrecto. En la demo el código es ${CODIGO_DEMO}.` };

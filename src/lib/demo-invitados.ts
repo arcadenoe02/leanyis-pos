@@ -23,11 +23,12 @@ export async function crearInvitacion(nombre: string, dias: number) {
   return token;
 }
 
-/** La invitación si existe, no está revocada ni vencida. */
+/** La invitación si existe, no está revocada ni vencida. Lanza si la base de datos no responde: eso no es un enlace vencido. */
 export async function invitacionValida(token: string | undefined | null) {
   if (!token || !/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
-  const { data } = await crearClienteAdmin().from("invitaciones_demo").select("id, nombre, expira_at, revocada, usos")
+  const { data, error } = await crearClienteAdmin().from("invitaciones_demo").select("id, nombre, expira_at, revocada, usos")
     .eq("token_hash", hash(token)).maybeSingle();
+  if (error) throw new Error(`No se pudo revisar la invitación: ${error.message}`);
   if (!data || data.revocada || new Date(data.expira_at).getTime() < Date.now()) return null;
   return data;
 }
